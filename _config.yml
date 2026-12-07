@@ -1,0 +1,10 @@
+title: 내 사이트로 배우는 웹 보안
+description: 요청을 바꿔 보고 서버가 거부하는지 확인하는 입문 실습 가이드
+lang: ko
+url: https://soonkookpark.github.io
+baseurl: /web-security-lab
+repo_url: https://github.com/soonkookpark/web-security-lab
+markdown: kramdown
+kramdown:
+  input: GFM
+exclude: [README.md, DEV_LOG.md, _workspace]

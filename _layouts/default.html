@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% if page.home %}{{ site.title }}{% else %}{{ page.title }} · {{ site.title }}{% endif %}</title>
+  <meta name="description" content="{{ page.summary | default: site.description | escape }}">
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+  <script src="{{ '/assets/site.js' | relative_url }}" defer></script>
+</head>
+<body>
+{% assign chapters = site.pages | where_exp: "p", "p.order" | sort: "order" %}
+{% capture chapter_links %}{% for p in chapters %}<li><a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}><span class="num">{{ p.order }}</span><span>{{ p.title }}</span></a></li>
+{% endfor %}{% endcapture %}
+
+<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+<header class="site-header">
+  <a class="site-title" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+  <a class="gh-link" href="{{ site.repo_url }}">GitHub</a>
+</header>
+
+<details class="nav-fold">
+  <summary>전체 목차</summary>
+  <ol class="chapter-list">{{ chapter_links }}</ol>
+</details>
+
+<div class="layout">
+  <nav class="side-nav" aria-label="전체 목차">
+    <ol class="chapter-list">{{ chapter_links }}</ol>
+  </nav>
+
+  <main id="main">
+    {% if page.order %}<p class="chapter-no">{{ page.order }}장</p>{% endif %}
+    {% unless page.home %}<h1>{{ page.title }}</h1>{% endunless %}
+    {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
+    <div class="content">
+      {{ content }}
+    </div>
+
+    {% if page.home and chapters.size > 0 %}
+    <ol class="cards">
+      {% for p in chapters %}
+      <li><a href="{{ p.url | relative_url }}"><span class="num">{{ p.order }}장</span><strong>{{ p.title }}</strong><span class="card-sum">{{ p.summary }}</span></a></li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+
+    {% if page.order %}
+    {% assign cur = 0 %}
+    {% for c in chapters %}{% if c.url == page.url %}{% assign cur = forloop.index0 %}{% endif %}{% endfor %}
+    {% assign prev_i = cur | minus: 1 %}
+    {% assign next_i = cur | plus: 1 %}
+    <nav class="pager" aria-label="이전·다음 글">
+      {% if cur > 0 %}{% assign pv = chapters[prev_i] %}
+      <a class="prev" href="{{ pv.url | relative_url }}"><span class="dir">← 이전</span><span class="t">{{ pv.title }}</span></a>
+      {% else %}<span></span>{% endif %}
+      {% if next_i < chapters.size %}{% assign nx = chapters[next_i] %}
+      <a class="next" href="{{ nx.url | relative_url }}"><span class="dir">다음 →</span><span class="t">{{ nx.title }}</span></a>
+      {% else %}<span></span>{% endif %}
+    </nav>
+    {% endif %}
+  </main>
+
+  <nav class="toc" aria-label="이 글의 목차" hidden>
+    <p class="toc-title">이 글의 목차</p>
+    <ol></ol>
+  </nav>
+</div>
+
+<footer class="site-footer">
+  실습은 내 환경과 가상 데이터로만 · <a href="{{ site.repo_url }}">GitHub</a>
+</footer>
+
+<button type="button" class="to-top" hidden>↑ 맨 위로</button>
+</body>
+</html>
