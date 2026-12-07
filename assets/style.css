@@ -156,3 +156,6 @@ blockquote > :last-child { margin-bottom: 0; }
   html { scroll-behavior: auto; }
   * { transition-duration: 0.01ms !important; }
 }
+
+/* 한글은 낱말 단위로 줄바꿈, 긴 URL·코드는 넘치지 않게 */
+body { word-break: keep-all; overflow-wrap: anywhere; }
