@@ -2,6 +2,7 @@
 layout: default
 title: 실습 환경과 도구
 order: 6
+group: ref
 summary: 작은 실습 앱 하나, 테스트 계정 둘, 요청을 한 건씩 보낼 도구를 준비한다.
 ---
 

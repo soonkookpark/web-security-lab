@@ -6,13 +6,29 @@
   <meta name="color-scheme" content="light dark">
   <title>{% if page.home %}{{ site.title }}{% else %}{{ page.title }} · {{ site.title }}{% endif %}</title>
   <meta name="description" content="{{ page.summary | default: site.description | escape }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
   <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/lab.css' | relative_url }}">
+  <script src="{{ '/assets/lab.js' | relative_url }}" defer></script>
   <script src="{{ '/assets/site.js' | relative_url }}" defer></script>
 </head>
-<body>
-{% assign chapters = site.pages | where_exp: "p", "p.order" | sort: "order" %}
-{% capture chapter_links %}{% for p in chapters %}<li><a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}><span class="num">{{ p.order }}</span><span>{{ p.title }}</span></a></li>
+{% capture all_checks %}{% for p in site.pages %}{% if p.group == "course" and p.checks %}{{ p.checks | join: "," }},{% endif %}{% endfor %}{% endcapture %}
+<body data-group="{{ page.group }}" data-all-checks="{{ all_checks | strip }}">
+{% assign course = site.pages | where: "group", "course" | sort: "order" %}
+{% assign refs = site.pages | where: "group", "ref" | sort: "order" %}
+{% capture course_links %}{% for p in course %}<li><a href="{{ p.url | relative_url }}"{% if p.checks %} data-checks="{{ p.checks | join: ',' }}"{% endif %}{% if p.url == page.url %} aria-current="page"{% endif %}><span class="num">{% if p.order == 0 %}준비{% else %}{{ p.order }}주{% endif %}</span><span>{{ p.title }}</span></a></li>
 {% endfor %}{% endcapture %}
+{% capture ref_links %}{% for p in refs %}<li><a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}><span class="num">{{ p.order }}</span><span>{{ p.title }}</span></a></li>
+{% endfor %}{% endcapture %}
+{% capture nav_lists %}
+<p class="nav-group">과정</p>
+<ol class="chapter-list">{{ course_links }}</ol>
+<p class="nav-group">참고 자료</p>
+<ol class="chapter-list">{{ ref_links }}</ol>
+{% endcapture %}
 
 <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
@@ -23,40 +39,53 @@
 
 <details class="nav-fold">
   <summary>전체 목차</summary>
-  <ol class="chapter-list">{{ chapter_links }}</ol>
+  {{ nav_lists }}
 </details>
 
 <div class="layout">
   <nav class="side-nav" aria-label="전체 목차">
-    <ol class="chapter-list">{{ chapter_links }}</ol>
+    {{ nav_lists }}
   </nav>
 
   <main id="main">
-    {% if page.order %}<p class="chapter-no">{{ page.order }}장</p>{% endif %}
+    {% if page.group == "course" %}<p class="chapter-no">{% if page.order == 0 %}준비{% else %}{{ page.order }}주차{% endif %}</p>
+    {% elsif page.group == "ref" %}<p class="chapter-no">참고 자료 {{ page.order }}</p>{% endif %}
     {% unless page.home %}<h1>{{ page.title }}</h1>{% endunless %}
     {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
     <div class="content">
       {{ content }}
     </div>
 
-    {% if page.home and chapters.size > 0 %}
+    {% if page.home %}
+    {% if course.size > 0 %}
+    <h2 class="cards-title">과정</h2>
     <ol class="cards">
-      {% for p in chapters %}
-      <li><a href="{{ p.url | relative_url }}"><span class="num">{{ p.order }}장</span><strong>{{ p.title }}</strong><span class="card-sum">{{ p.summary }}</span></a></li>
+      {% for p in course %}
+      <li><a href="{{ p.url | relative_url }}"{% if p.checks %} data-checks="{{ p.checks | join: ',' }}"{% endif %}><span class="num">{% if p.order == 0 %}준비{% else %}{{ p.order }}주{% endif %}</span><strong>{{ p.title }}</strong><span class="card-sum">{{ p.summary }}</span></a></li>
       {% endfor %}
     </ol>
     {% endif %}
+    {% if refs.size > 0 %}
+    <h2 class="cards-title">참고 자료</h2>
+    <ol class="cards">
+      {% for p in refs %}
+      <li><a href="{{ p.url | relative_url }}"><span class="num">참고 {{ p.order }}</span><strong>{{ p.title }}</strong><span class="card-sum">{{ p.summary }}</span></a></li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+    {% endif %}
 
-    {% if page.order %}
+    {% if page.group %}
+    {% if page.group == "course" %}{% assign siblings = course %}{% else %}{% assign siblings = refs %}{% endif %}
     {% assign cur = 0 %}
-    {% for c in chapters %}{% if c.url == page.url %}{% assign cur = forloop.index0 %}{% endif %}{% endfor %}
+    {% for c in siblings %}{% if c.url == page.url %}{% assign cur = forloop.index0 %}{% endif %}{% endfor %}
     {% assign prev_i = cur | minus: 1 %}
     {% assign next_i = cur | plus: 1 %}
     <nav class="pager" aria-label="이전·다음 글">
-      {% if cur > 0 %}{% assign pv = chapters[prev_i] %}
+      {% if cur > 0 %}{% assign pv = siblings[prev_i] %}
       <a class="prev" href="{{ pv.url | relative_url }}"><span class="dir">← 이전</span><span class="t">{{ pv.title }}</span></a>
       {% else %}<span></span>{% endif %}
-      {% if next_i < chapters.size %}{% assign nx = chapters[next_i] %}
+      {% if next_i < siblings.size %}{% assign nx = siblings[next_i] %}
       <a class="next" href="{{ nx.url | relative_url }}"><span class="dir">다음 →</span><span class="t">{{ nx.title }}</span></a>
       {% else %}<span></span>{% endif %}
     </nav>
@@ -70,7 +99,7 @@
 </div>
 
 <footer class="site-footer">
-  실습은 내 환경과 가상 데이터로만 · <a href="{{ site.repo_url }}">GitHub</a>
+  실습은 이 블로그 안의 가짜 서버에서만 · <a href="{{ site.repo_url }}">GitHub</a>
 </footer>
 
 <button type="button" class="to-top" hidden>↑ 맨 위로</button>

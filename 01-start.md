@@ -2,6 +2,7 @@
 layout: default
 title: 무엇을 배우는가
 order: 1
+group: ref
 summary: 하고 싶은 일을 정확한 이름으로 부르고 무엇을 봐야 공격 성공인지 정한다.
 ---
 

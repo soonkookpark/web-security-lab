@@ -2,6 +2,7 @@
 layout: default
 title: 로그인 성공처럼 보이게 만들기
 order: 4
+group: ref
 summary: 화면 상태만 바꾼 것과 서버가 잘못된 주장을 믿는 것은 전혀 다른 일이다.
 ---
 

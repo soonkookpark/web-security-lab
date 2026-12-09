@@ -7,4 +7,4 @@ repo_url: https://github.com/soonkookpark/web-security-lab
 markdown: kramdown
 kramdown:
   input: GFM
-exclude: [README.md, DEV_LOG.md, _workspace]
+exclude: [README.md, DEV_LOG.md, _workspace, tools]

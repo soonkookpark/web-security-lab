@@ -2,6 +2,7 @@
 layout: default
 title: 패킷 변조와 메시지 변조
 order: 3
+group: ref
 summary: 웹 입문에서 "패킷을 바꾼다"는 말은 대개 애플리케이션 메시지를 바꾼다는 뜻이다.
 ---
 

@@ -2,6 +2,7 @@
 layout: default
 title: Vercel과 AWS로 확장하기
 order: 9
+group: ref
 summary: 로컬 실습을 마친 뒤 테스트 배포에서 같은 실습을 반복하고 차이를 본다.
 ---
 

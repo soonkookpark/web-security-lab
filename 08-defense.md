@@ -2,6 +2,7 @@
 layout: default
 title: 서버 방어 체크리스트와 대표 취약점
 order: 8
+group: ref
 summary: 내 서버를 항목별로 점검하고 다음에 공부할 취약점을 고른다.
 ---
 

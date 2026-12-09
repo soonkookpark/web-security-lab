@@ -22,13 +22,41 @@
     toc.hidden = false;
   }
 
+  // 단계 표시: 과정 글의 h2 (2~6개)
+  var steps = [];
+  var stepsNav = null;
+  if (document.body.dataset.group === 'course' && heads.length >= 2 && heads.length <= 6) {
+    stepsNav = document.createElement('nav');
+    stepsNav.className = 'steps';
+    stepsNav.setAttribute('aria-label', '이 주의 단계');
+    var sol = document.createElement('ol');
+    heads.forEach(function (h, i) {
+      if (!h.id) h.id = 'sec-' + (i + 1);
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.href = '#' + h.id;
+      var n = document.createElement('span');
+      n.className = 'step-no';
+      n.textContent = (i + 1) + '.';
+      a.appendChild(n);
+      // 제목에 이미 "1. "이 있으면 번호가 두 번 나오지 않게 뗀다
+      a.appendChild(document.createTextNode(h.textContent.replace(/^\d+\.\s*/, '')));
+      li.appendChild(a);
+      sol.appendChild(li);
+      steps.push(a);
+    });
+    stepsNav.appendChild(sol);
+    content.insertBefore(stepsNav, content.firstChild);
+  }
+  var lastStep = -1;
+
   var top = document.querySelector('.to-top');
   var ticking = false;
   function update() {
     ticking = false;
     var y = window.scrollY;
     if (top) top.hidden = y < 600;
-    if (!links.length) return;
+    if (!links.length && !steps.length) return;
     var cur = 0;
     var atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 2;
     if (atEnd) {
@@ -42,6 +70,17 @@
       if (i === cur) a.setAttribute('aria-current', 'location');
       else a.removeAttribute('aria-current');
     });
+    steps.forEach(function (a, i) {
+      if (i === cur) a.setAttribute('aria-current', 'step');
+      else a.removeAttribute('aria-current');
+    });
+    if (steps.length && cur !== lastStep) {
+      lastStep = cur;
+      // 현재 단계가 가로 스크롤 안에서 보이게 (페이지는 움직이지 않음)
+      var box = stepsNav.firstChild, a = steps[cur];
+      if (a.offsetLeft < box.scrollLeft) box.scrollLeft = a.offsetLeft;
+      else if (a.offsetLeft + a.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = a.offsetLeft + a.offsetWidth - box.clientWidth;
+    }
   }
   window.addEventListener('scroll', function () {
     if (!ticking) { ticking = true; requestAnimationFrame(update); }
@@ -68,6 +107,8 @@
     return ok;
   }
   content.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.lab-block')) return;
+    pre.tabIndex = 0;
     var wrap = document.createElement('div');
     wrap.className = 'code-wrap';
     pre.parentNode.insertBefore(wrap, pre);
@@ -99,6 +140,7 @@
 
   // 표 가로 스크롤
   content.querySelectorAll('table').forEach(function (t) {
+    if (t.closest('.lab-block')) return;
     var w = document.createElement('div');
     w.className = 'table-wrap';
     w.tabIndex = 0;
@@ -137,4 +179,81 @@
     });
   }
   count();
+
+  // 떠올려 쓰기: 내 답을 저장·복원, 비어 있으면 모범 답 summary에 안내 (열기는 막지 않음)
+  content.querySelectorAll('p.recall').forEach(function (q, i) {
+    var key = 'wsl:recall:' + location.pathname + ':' + i;
+    var ta = document.createElement('textarea');
+    ta.className = 'recall-input';
+    ta.rows = 3;
+    ta.setAttribute('aria-label', '내 답 적기');
+    ta.placeholder = '보지 않고 먼저 적어 보세요';
+    var saved = store(function (s) { return s.getItem(key); });
+    if (saved) ta.value = saved;
+    q.parentNode.insertBefore(ta, q.nextSibling);
+    var ans = ta.nextElementSibling;
+    var sum = ans && ans.matches('details.answer') ? ans.querySelector('summary') : null;
+    var note = null;
+    if (sum) {
+      note = document.createElement('span');
+      note.className = 'recall-hint';
+      note.textContent = '(먼저 내 답을 적어 보세요)';
+      sum.appendChild(note);
+    }
+    function sync() {
+      if (note) note.hidden = ta.value.trim() !== '';
+    }
+    ta.addEventListener('input', function () {
+      store(function (s) { ta.value ? s.setItem(key, ta.value) : s.removeItem(key); });
+      sync();
+    });
+    sync();
+  });
+})();
+
+// 진행 표시: lab:check 판정(wsl:pass:<id>)을 저장하고 칩으로 보여 줌
+(function () {
+  'use strict';
+  function store(fn) { try { return fn(window.localStorage); } catch (e) { return null; } }
+  function split(v) { return (v || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+  function passed(id) { return store(function (s) { return s.getItem('wsl:pass:' + id); }) === '1'; }
+  function chip(el, cls, ids, label) {
+    var n = ids.filter(passed).length;
+    var done = n === ids.length;
+    el.className = cls + (done ? ' is-done' : '');
+    el.textContent = label(n, done);
+    el.setAttribute('aria-label', done ? '판정 ' + ids.length + '개 모두 통과' : '판정 ' + ids.length + '개 중 ' + n + '개 통과');
+  }
+  var linkChips = [];
+  document.querySelectorAll('a[data-checks]').forEach(function (a) {
+    var ids = split(a.dataset.checks);
+    if (!ids.length) return;
+    var c = document.createElement('span');
+    c.setAttribute('role', 'img');
+    a.appendChild(c);
+    linkChips.push({ el: c, ids: ids });
+  });
+  var all = split(document.body.dataset.allChecks);
+  all = all.filter(function (id, i) { return all.indexOf(id) === i; });
+  var total = null;
+  if (all.length) {
+    total = document.createElement('span');
+    total.setAttribute('role', 'img');
+    var gh = document.querySelector('.site-header .gh-link');
+    if (gh) gh.parentNode.insertBefore(total, gh);
+    else document.querySelector('.site-header').appendChild(total);
+  }
+  function render() {
+    linkChips.forEach(function (c) {
+      chip(c.el, 'progress-chip', c.ids, function (n, done) { return done ? '완료' : n + '/' + c.ids.length; });
+    });
+    if (total) chip(total, 'progress-chip progress-total', all, function (n) { return '판정 ' + n + '/' + all.length + ' 통과'; });
+  }
+  document.addEventListener('lab:check', function (e) {
+    var d = e.detail || {};
+    if (!d.id) return;
+    store(function (s) { d.pass ? s.setItem('wsl:pass:' + d.id, '1') : s.removeItem('wsl:pass:' + d.id); });
+    render();
+  });
+  render();
 })();

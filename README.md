@@ -20,7 +20,7 @@
 | 8 | 서버 방어 체크리스트와 대표 취약점 | [08-defense.md](08-defense.md) |
 | 9 | Vercel과 AWS로 확장하기 | [09-deploy.md](09-deploy.md) |
 | 10 | 4주 학습 순서와 기록 템플릿 | [10-plan.md](10-plan.md) |
-| 11 | 12주 커리큘럼 | [11-curriculum.md](11-curriculum.md) |
+| 과정 | 12주 과정(준비 + 1~12주, 블로그 안 실행기로 실습) | `w00-setup.md` ~ `w12-ship.md` |
 
 ## 글 고치는 법
 

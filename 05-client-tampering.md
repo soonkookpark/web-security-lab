@@ -2,6 +2,7 @@
 layout: default
 title: 프로그램을 변조한다는 말의 범위
 order: 5
+group: ref
 summary: 사용자 손에 있는 코드는 바뀔 수 있다. 중요한 판단은 서버에 남긴다.
 ---
 

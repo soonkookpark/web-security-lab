@@ -2,6 +2,7 @@
 layout: default
 title: 단계별 미니 실습
 order: 7
+group: ref
 summary: 정상 요청을 저장하고 한 가지만 바꿔 보내고 서버가 무엇을 돌려주고 저장했는지 본다.
 ---
 

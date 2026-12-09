@@ -2,6 +2,7 @@
 layout: default
 title: 웹의 구조와 신뢰 경계
 order: 2
+group: ref
 summary: 브라우저가 보낸 값은 사실이 아니라 주장이다. 서버는 그 주장을 확인해야 한다.
 ---
 
