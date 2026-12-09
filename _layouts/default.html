@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
-  <link rel="stylesheet" href="{{ '/assets/lab.css' | relative_url }}">
-  <script src="{{ '/assets/lab.js' | relative_url }}" defer></script>
-  <script src="{{ '/assets/site.js' | relative_url }}" defer></script>
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <link rel="stylesheet" href="{{ '/assets/lab.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <script src="{{ '/assets/lab.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+  <script src="{{ '/assets/site.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 </head>
 {% capture all_checks %}{% for p in site.pages %}{% if p.group == "course" and p.checks %}{{ p.checks | join: "," }},{% endif %}{% endfor %}{% endcapture %}
 <body data-group="{{ page.group }}" data-all-checks="{{ all_checks | strip }}">
