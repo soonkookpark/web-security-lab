@@ -248,6 +248,54 @@
       chip(c.el, 'progress-chip', c.ids, function (n, done) { return done ? '완료' : n + '/' + c.ids.length; });
     });
     if (total) chip(total, 'progress-chip progress-total', all, function (n) { return '판정 ' + n + '/' + all.length + ' 통과'; });
+    home();
+    weekDone();
+  }
+
+  // 홈: 전체 진행 막대와 "이어서 하기"
+  function home() {
+    var box = document.getElementById('hero-progress');
+    if (!box || !all.length) return;
+    var n = all.filter(passed).length;
+    var bar = box.querySelector('.pbar');
+    bar.setAttribute('aria-valuemax', all.length);
+    bar.setAttribute('aria-valuenow', n);
+    bar.firstElementChild.style.width = (n / all.length * 100) + '%';
+    box.querySelector('.pbar-text').textContent = n === all.length ? '판정 ' + all.length + '개를 모두 통과했습니다.' : '판정 ' + all.length + '개 중 ' + n + '개 통과 (이 브라우저에 저장됩니다)';
+    box.hidden = false;
+    var next = null;
+    document.querySelectorAll('.weeks a').forEach(function (a) {
+      a.classList.remove('is-next');
+      var ids = split(a.dataset.checks);
+      if (!next && ids.length && ids.filter(passed).length < ids.length) next = a;
+    });
+    var cta = document.getElementById('resume');
+    if (n > 0 && next && cta) {
+      next.classList.add('is-next');
+      cta.href = next.href;
+      cta.textContent = '이어서 하기 · ' + next.dataset.week + ' ' + next.dataset.topic;
+    }
+  }
+
+  // 과정 글 끝: 이번 주 판정이 남았는지 알려 준다
+  function weekDone() {
+    var box = document.getElementById('week-done');
+    if (!box) return;
+    var ids = split(box.dataset.checks);
+    var n = ids.filter(passed).length, done = n === ids.length;
+    box.className = 'week-done' + (done ? ' is-done' : '');
+    box.textContent = '';
+    var p = document.createElement('p');
+    var st = document.createElement('strong');
+    st.textContent = done ? '이번 주 판정 ' + ids.length + '개를 모두 통과했습니다' : '이번 주 판정 ' + ids.length + '개 중 ' + n + '개 통과';
+    p.appendChild(st);
+    p.appendChild(document.createTextNode(done ? '떠올려 쓰기까지 마쳤다면 다음 주로 넘어갑니다.' : '남은 판정을 통과한 뒤 다음 주로 넘어가는 것을 권합니다.'));
+    box.appendChild(p);
+    if (!done) {
+      var h = Array.prototype.filter.call(document.querySelectorAll('.content h2'), function (x) { return /판정/.test(x.textContent); })[0];
+      if (h && h.id) { var a = document.createElement('a'); a.className = 'btn'; a.href = '#' + h.id; a.textContent = '판정으로 돌아가기'; box.appendChild(a); }
+    }
+    box.hidden = false;
   }
   document.addEventListener('lab:check', function (e) {
     var d = e.detail || {};

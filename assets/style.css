@@ -57,7 +57,7 @@ button { font: inherit; }
 
 /* 상단 헤더 */
 .site-header { position: sticky; top: 0; z-index: 300; height: var(--header-h); display: flex; align-items: center; gap: var(--space-md); padding-inline: var(--space-lg); background: var(--color-paper); border-bottom: var(--rule-hair) solid var(--color-rule); }
-.site-title { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-heading); font-weight: 700; letter-spacing: var(--tracking-display); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.site-title { margin-right: auto; min-width: 0; white-space: nowrap; color: var(--color-heading); font-weight: 700; letter-spacing: var(--tracking-display); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 .gh-link { flex-shrink: 0; color: var(--color-ink); min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .progress-total { flex-shrink: 0; white-space: nowrap; }
 
@@ -303,3 +303,5 @@ h1 { text-wrap: balance; }
   .hero-actions .btn { flex: 1 1 auto; }
 }
 @media (min-width: 901px) { body[data-group="course"] h2, body[data-group="course"] h3 { scroll-margin-top: calc(var(--header-h) + 64px); } }
+.site-title span { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 600px) { .gh-link { display: none; } }
