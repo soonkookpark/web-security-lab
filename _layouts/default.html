@@ -19,7 +19,7 @@
 <body data-group="{{ page.group }}" data-all-checks="{{ all_checks | strip }}">
 {% assign course = site.pages | where: "group", "course" | sort: "order" %}
 {% assign refs = site.pages | where: "group", "ref" | sort: "order" %}
-{% capture course_links %}{% for p in course %}<li><a href="{{ p.url | relative_url }}"{% if p.checks %} data-checks="{{ p.checks | join: ',' }}"{% endif %}{% if p.url == page.url %} aria-current="page"{% endif %}><span class="num">{% if p.order == 0 %}준비{% else %}{{ p.order }}주{% endif %}</span><span>{{ p.title }}</span></a></li>
+{% capture course_links %}{% for p in course %}<li><a href="{{ p.url | relative_url }}"{% if p.checks %} data-checks="{{ p.checks | join: ',' }}"{% endif %}{% if p.url == page.url %} aria-current="page"{% endif %}><span class="num">{% if p.order == 0 %}준비{% else %}{{ p.order }}주{% endif %}</span><span>{{ p.title | split: " — " | last }}</span></a></li>
 {% endfor %}{% endcapture %}
 {% capture ref_links %}{% for p in refs %}<li><a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}><span class="num">{{ p.order }}</span><span>{{ p.title }}</span></a></li>
 {% endfor %}{% endcapture %}
