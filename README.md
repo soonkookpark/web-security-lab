@@ -20,6 +20,7 @@
 | 8 | 서버 방어 체크리스트와 대표 취약점 | [08-defense.md](08-defense.md) |
 | 9 | Vercel과 AWS로 확장하기 | [09-deploy.md](09-deploy.md) |
 | 10 | 4주 학습 순서와 기록 템플릿 | [10-plan.md](10-plan.md) |
+| 11 | 12주 커리큘럼 | [11-curriculum.md](11-curriculum.md) |
 
 ## 글 고치는 법
 
@@ -31,7 +32,7 @@
   ---
   layout: default
   title: 장 제목
-  order: 11
+  order: 12
   summary: 목차 카드에 보일 한 줄 설명
   ---
   ```
