@@ -48,18 +48,37 @@
     if (text !== undefined) e.textContent = text;
     return e;
   }
+  var ICON = {
+    play: 'M8 5v14l11-7z',
+    check: 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z',
+    cross: 'M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7l-1.4-1.4L9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z',
+    upload: 'M5 20h14v-2H5v2zm7-18L5.3 8.7l1.4 1.4L11 5.8V16h2V5.8l4.3 4.3 1.4-1.4L12 2z'
+  };
+  function icon(name) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    var p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', ICON[name]);
+    svg.appendChild(p);
+    return svg;
+  }
   function allButtons() { return content.querySelectorAll('.lab-btn'); }
 
   // 작업 하나 실행: 버튼 잠금 -> Worker -> 결과 처리 -> DB 표 갱신
   async function job(btn, busyLabel, msg, done) {
     if (busy) return;
     busy = true;
-    var label = btn.textContent;
+    var span = btn.querySelector('.lab-btntext');
+    var label = span.textContent;
     Array.prototype.forEach.call(allButtons(), function (b) { b.setAttribute('aria-disabled', 'true'); });
-    btn.textContent = busyLabel;
+    span.textContent = busyLabel;
+    btn.setAttribute('aria-busy', 'true');
     var r = await send(msg);
     busy = false;
-    btn.textContent = label;
+    span.textContent = label;
+    btn.removeAttribute('aria-busy');
     Array.prototype.forEach.call(allButtons(), function (b) { b.removeAttribute('aria-disabled'); });
     if (r.timeout) {
       done({ timeout: true });
@@ -68,21 +87,23 @@
     if (r.dbs) updateDbs(r.dbs);
   }
 
-  function button(text, primary, onclick) {
-    var b = el('button', 'lab-btn' + (primary ? ' lab-primary' : ''), text);
+  function button(text, primary, onclick, iconName) {
+    var b = el('button', 'lab-btn' + (primary ? ' lab-primary' : ''));
     b.type = 'button';
+    if (iconName) b.appendChild(icon(iconName));
+    b.appendChild(el('span', 'lab-btntext', text));
     b.addEventListener('click', function () { if (b.getAttribute('aria-disabled') !== 'true') onclick(b); });
     return b;
   }
 
   // ---- 출력 ----
-  var DEAD_MSG = '서버 프로세스가 중단됐습니다. [실습 서버 초기화]를 누르세요';
-  var TIMEOUT_TEXT = '시간이 초과되어 실습 서버를 초기화했습니다';
+  var DEAD_MSG = '서버가 멈췄습니다. 글 맨 위의 [실습 서버 초기화]를 누르면 다시 켜집니다.';
+  var TIMEOUT_TEXT = '5초 안에 끝나지 않아 멈췄습니다. 실습 서버는 처음 상태로 되돌렸습니다. 끝나지 않는 반복문이 없는지 보세요.';
 
   function line(box, kind, text) { box.appendChild(el('div', 'lab-line lab-k-' + kind, text)); }
   function renderFrame(box, html) {
     var w = el('div', 'lab-render');
-    w.appendChild(el('div', 'lab-render-label', '미리보기 (스크립트 실행 안 됨)'));
+    w.appendChild(el('div', 'lab-render-label', '화면에 그려진 모습 (스크립트는 실행되지 않습니다)'));
     var f = el('iframe');
     f.setAttribute('sandbox', '');
     f.title = '미리보기';
@@ -92,8 +113,8 @@
   }
   function setLog(details, lines) {
     var body = details.querySelector('.lab-logtext');
-    body.textContent = (lines && lines.length) ? lines.join('\n') : '(로그 없음)';
-    details.querySelector('summary').textContent = '서버 로그 (' + (lines ? lines.length : 0) + '줄)';
+    body.textContent = (lines && lines.length) ? lines.join('\n') : '서버에 도착한 요청이 없습니다.';
+    details.querySelector('summary').textContent = '서버가 남긴 기록 ' + (lines ? lines.length : 0) + '줄';
   }
   function showFatal(box, r) { box.textContent = ''; line(box, 'error', r.timeout ? TIMEOUT_TEXT : r.fatal); }
 
@@ -108,7 +129,13 @@
     var isRun = kind === 'run';
     var original = sourceOf(div);
     var sec = el('section', 'lab-block ' + (isRun ? 'lab-run' : 'lab-server'));
-    sec.appendChild(el('p', 'lab-label', isRun ? '요청 보내기 — 내 브라우저 역할' : '서버 코드 — 고쳐 보는 곳'));
+    var head = el('div', 'lab-head');
+    head.appendChild(el('span', 'lab-role', isRun ? '브라우저' : '서버'));
+    head.appendChild(el('span', 'lab-title', isRun ? '요청 보내기' : '코드 고치기'));
+    var kbd = el('span', 'lab-kbd', 'Ctrl + Enter');
+    kbd.setAttribute('aria-hidden', 'true');
+    head.appendChild(kbd);
+    sec.appendChild(head);
     var ta = el('textarea', 'lab-editor');
     ta.value = original;
     ta.spellcheck = false;
@@ -124,8 +151,10 @@
     out.setAttribute('role', 'log');
     out.setAttribute('aria-live', 'polite');
     var logs = el('details', 'lab-log');
-    logs.appendChild(el('summary', '', '서버 로그'));
-    logs.appendChild(el('div', 'lab-logtext', '(로그 없음)'));
+    logs.appendChild(el('summary', '', '서버가 남긴 기록'));
+    logs.appendChild(el('div', 'lab-logtext', '아직 없습니다.'));
+    var EMPTY = isRun ? '아직 실행하지 않았습니다. 코드를 고쳐도 됩니다.' : '아직 적용하지 않았습니다. 위 코드를 고친 뒤 적용하세요.';
+    line(out, 'muted', EMPTY);
 
     var main = button(isRun ? '실행' : '서버에 적용', true, function (b) {
       job(b, isRun ? '실행 중…' : '적용 중…', { type: isRun ? 'run' : 'apply', code: ta.value }, function (r) {
@@ -133,18 +162,29 @@
         if (r.timeout || r.fatal) { showFatal(out, r); return; }
         if (isRun) {
           r.out.forEach(function (o) { if (o.kind === 'render') renderFrame(out, o.html); else line(out, o.kind, o.text); });
-          if (!r.out.length) line(out, 'muted', '(출력 없음)');
-        } else line(out, r.ok ? 'ok' : 'error', r.ok ? '적용됨' : r.error);
+          if (!r.out.length) line(out, 'muted', '출력이 없습니다. console.log(...)로 결과를 찍어 보세요.');
+        } else line(out, r.ok ? 'ok' : 'error', r.ok ? '적용했습니다. 이제 위쪽 요청을 다시 실행해 달라진 응답을 보세요.' : r.error);
         if (r.dead) line(out, 'error', DEAD_MSG);
         setLog(logs, r.serverLog);
       });
+    }, isRun ? 'play' : 'upload');
+    // 처음 코드로 되돌린 뒤에도 방금 쓴 코드를 한 번은 되살릴 수 있다
+    var saved = null;
+    var reset = button('처음 코드로', false, function (b) {
+      var t = b.querySelector('.lab-btntext');
+      if (saved !== null) { ta.value = saved; saved = null; t.textContent = '처음 코드로'; }
+      else if (ta.value !== original) { saved = ta.value; ta.value = original; t.textContent = '방금 코드 되살리기'; }
+      autosize(ta);
     });
-    var reset = button('처음 코드로', false, function () { ta.value = original; autosize(ta); });
+    ta.addEventListener('input', function () { if (saved !== null) { saved = null; reset.querySelector('.lab-btntext').textContent = '처음 코드로'; } });
     var actions = el('div', 'lab-actions');
     actions.appendChild(main);
     actions.appendChild(reset);
     sec.appendChild(actions);
-    sec.appendChild(out);
+    var outwrap = el('div', 'lab-outwrap');
+    outwrap.appendChild(el('span', 'lab-outlabel', isRun ? '출력' : '적용 결과'));
+    outwrap.appendChild(out);
+    sec.appendChild(outwrap);
     sec.appendChild(logs);
 
     // Tab은 가로채지 않는다(키보드 사용자가 갇히지 않게). Ctrl+Enter만 실행.
@@ -166,12 +206,18 @@
       job(btn, '판정 중…', { type: 'check', checkId: id }, function (r) {
         res.className = 'lab-result';
         res.textContent = '';
-        if (r.timeout || r.fatal) { res.classList.add('lab-fail'); res.textContent = r.timeout ? TIMEOUT_TEXT : r.fatal; return; }
+        p.classList.remove('is-pass', 'is-fail');
+        if (r.timeout || r.fatal) { res.classList.add('lab-fail'); res.appendChild(icon('cross')); res.appendChild(el('span', 'lab-reason', r.timeout ? TIMEOUT_TEXT : r.fatal)); return; }
         res.classList.add(r.pass ? 'lab-pass' : 'lab-fail');
+        p.classList.add(r.pass ? 'is-pass' : 'is-fail');
+        btn.querySelector('.lab-btntext').textContent = '다시 판정';
         // 진행 표시(site.js)가 듣는 이벤트
         document.dispatchEvent(new CustomEvent('lab:check', { detail: { id: id, pass: !!r.pass } }));
-        res.appendChild(el('strong', '', r.pass ? '통과' : '아직 취약'));
-        res.appendChild(document.createTextNode(' — ' + r.reason));
+        res.appendChild(icon(r.pass ? 'check' : 'cross'));
+        var msg = el('span');
+        msg.appendChild(el('strong', '', r.pass ? '통과' : '아직 막지 못했습니다'));
+        msg.appendChild(el('span', 'lab-reason', ' ' + r.reason + (r.pass ? '' : ' 3번 막기로 돌아가 코드를 고치고 다시 눌러 보세요.')));
+        res.appendChild(msg);
       });
     });
     p.appendChild(b);
@@ -183,7 +229,9 @@
     var table = p.getAttribute('data-table');
     p.classList.add('lab-dbbox');
     var head = el('div', 'lab-dbhead');
-    head.appendChild(el('span', 'lab-dbname', 'DB 보기: ' + table));
+    var name = el('span', 'lab-dbname', '서버 DB');
+    name.appendChild(el('code', '', table));
+    head.appendChild(name);
     head.appendChild(button('새로 고침', false, function (b) { job(b, '불러오는 중…', { type: 'db' }, function () {}); }));
     var wrap = el('div', 'lab-dbwrap');
     wrap.tabIndex = 0;
@@ -192,15 +240,18 @@
     wrap.appendChild(el('span', 'lab-muted', '불러오는 중…'));
     p.appendChild(head);
     p.appendChild(wrap);
-    dbViews.push({ table: table, wrap: wrap });
+    dbViews.push({ table: table, wrap: wrap, prev: null });
   }
   function cell(v) { return v === undefined ? '' : (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)); }
   function updateDbs(dbs) {
     dbViews.forEach(function (v) {
       var rows = dbs[v.table];
       v.wrap.textContent = '';
-      if (!rows) { v.wrap.appendChild(el('span', 'lab-muted', '표를 불러오지 못했습니다')); return; }
-      if (!rows.length) { v.wrap.appendChild(el('span', 'lab-muted', '(비어 있음)')); return; }
+      if (!rows) { v.wrap.appendChild(el('span', 'lab-muted', '표를 불러오지 못했습니다. [새로 고침]을 눌러 보세요.')); return; }
+      var prev = v.prev; v.prev = {};
+      rows.forEach(function (r) { v.prev[r.id] = r; });
+      if (!rows.length) { v.wrap.appendChild(el('span', 'lab-muted', '아직 한 줄도 없습니다. 요청을 보내면 여기에 쌓입니다.')); return; }
+      var changed = 0;
       var cols = [];
       rows.forEach(function (r) { Object.keys(r).forEach(function (k) { if (cols.indexOf(k) < 0) cols.push(k); }); });
       var t = el('table', 'lab-table');
@@ -210,11 +261,17 @@
       var tb = el('tbody');
       rows.forEach(function (r) {
         var row = el('tr');
-        cols.forEach(function (c) { row.appendChild(el('td', '', cell(r[c]))); });
+        cols.forEach(function (c) {
+          var td = el('td', '', cell(r[c]));
+          // 직전에 본 값과 다르거나 새로 생긴 줄이면 표시한다
+          if (prev && (!prev[r.id] || cell(prev[r.id][c]) !== cell(r[c]))) { td.className = 'lab-changed'; if (!td.textContent) td.textContent = '(없음)'; td.appendChild(el('span', 'lab-sr', ' (바뀜)')); changed++; }
+          row.appendChild(td);
+        });
         tb.appendChild(row);
       });
       t.appendChild(tb);
       v.wrap.appendChild(t);
+      if (changed) v.wrap.appendChild(el('p', 'lab-dbnote', '● 표시는 방금 바뀐 칸입니다.'));
     });
   }
 
@@ -227,7 +284,7 @@
     p.appendChild(button('실습 서버 초기화', false, function (b) {
       job(b, '초기화 중…', { type: 'reset' }, function (r) {
         st.className = 'lab-result';
-        st.textContent = (r.timeout || r.fatal) ? (r.timeout ? TIMEOUT_TEXT : r.fatal) : '초기화했습니다. 데이터, 서버 코드, 쿠키가 기본 상태입니다.';
+        st.textContent = (r.timeout || r.fatal) ? (r.timeout ? TIMEOUT_TEXT : r.fatal) : '처음 상태로 되돌렸습니다. 데이터, 서버 코드, 로그인 쿠키가 모두 처음과 같습니다.';
       });
     }));
     p.appendChild(st);

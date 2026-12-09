@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>실행기 화면 시험</title>
+<!-- 쓰는 법: 저장소 폴더에서 `python -m http.server 8765` 후 http://127.0.0.1:8765/tools/ui-test.html -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/lab.css">
+</head>
+<body data-group="course">
+<main class="content" style="max-width:720px;margin:0 auto;padding:24px 16px">
+<p class="lab-reset"></p>
+<h3>요청</h3>
+<div class="language-js run highlighter-rouge"><div class="highlight"><pre class="highlight"><code>const r = await fetch('/api/login', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ username: 'alice', password: 'alice-pass' })
+});
+console.log(r.status, await r.json());
+const o = await fetch('/api/admin/users/2/disable', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'admin' }) });
+console.log(o.status, await o.json());</code></pre></div></div>
+<div class="language-js run highlighter-rouge"><div class="highlight"><pre class="highlight"><code>nope();</code></pre></div></div>
+<p class="lab-db" data-table="users"></p>
+<p class="lab-db" data-table="comments"></p>
+<h3>서버</h3>
+<div class="language-js server highlighter-rouge"><div class="highlight"><pre class="highlight"><code>app.get('/api/hello', (req, res) => res.json({ hello: 'world' }));</code></pre></div></div>
+<p><strong>주문 소유자 확인</strong></p>
+<p class="lab-check" data-check="w4-idor"></p>
+<p class="lab-check" data-check="w8-maxpayload"></p>
+</main>
+<script src="../assets/lab.js"></script>
+</body>
+</html>
