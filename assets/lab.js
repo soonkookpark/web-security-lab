@@ -215,7 +215,7 @@
         document.dispatchEvent(new CustomEvent('lab:check', { detail: { id: id, pass: !!r.pass } }));
         res.appendChild(icon(r.pass ? 'check' : 'cross'));
         var msg = el('span');
-        msg.appendChild(el('strong', '', r.pass ? '통과' : '아직 막지 못했습니다'));
+        msg.appendChild(el('strong', '', r.pass ? '통과' : '아직 취약'));
         msg.appendChild(el('span', 'lab-reason', ' ' + r.reason + (r.pass ? '' : ' 3번 막기로 돌아가 코드를 고치고 다시 눌러 보세요.')));
         res.appendChild(msg);
       });
