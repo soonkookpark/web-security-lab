@@ -33,7 +33,7 @@
 <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
 <header class="site-header">
-  <a class="site-title" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+  <a class="site-title" href="{{ '/' | relative_url }}"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 13.6-3.4-3.4 1.4-1.4 2 2 4.4-4.4 1.4 1.4-5.8 5.8z"/></svg><span>{{ site.title }}</span></a>
   <a class="gh-link" href="{{ site.repo_url }}">GitHub</a>
 </header>
 
@@ -42,37 +42,69 @@
   {{ nav_lists }}
 </details>
 
-<div class="layout">
+<div class="layout{% if page.home %} is-home{% endif %}">
   <nav class="side-nav" aria-label="전체 목차">
     {{ nav_lists }}
   </nav>
 
   <main id="main">
-    {% if page.group == "course" %}<p class="chapter-no">{% if page.order == 0 %}준비{% else %}{{ page.order }}주차{% endif %}</p>
+    {% assign tparts = page.title | split: " — " %}
+    {% if page.home %}
+    <section class="hero">
+      <p class="eyebrow">12주 과정 · 설치할 것 없음</p>
+      <h1>내 사이트로 배우는 <span class="nb">웹 보안</span></h1>
+      <p class="lead">코딩은 할 줄 알지만 보안은 처음인 사람을 위한 과정이다. 이 블로그 안에서 요청을 보내고, 서버 코드를 고치고, 제대로 막았는지 판정까지 받는다.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" id="resume" href="{{ '/w00-setup.html' | relative_url }}">시작하기</a>
+        <a class="btn" href="#course">과정 훑어보기</a>
+      </div>
+      <div class="hero-progress" id="hero-progress" hidden>
+        <div class="pbar" role="progressbar" aria-label="통과한 판정" aria-valuemin="0"><span></span></div>
+        <p class="pbar-text"></p>
+      </div>
+    </section>
+
+    <h2 class="sec-title">한 주는 이렇게 간다</h2>
+    <ol class="flow">
+      <li><strong>배우기</strong><span>개념을 읽는다</span></li>
+      <li><strong>해 보기</strong><span>가짜 서버에 요청을 보내 문제를 직접 본다</span></li>
+      <li><strong>막기</strong><span>서버 코드를 고쳐서 적용한다</span></li>
+      <li><strong>판정</strong><span>제대로 막았는지 버튼으로 검사한다</span></li>
+      <li><strong>돌아보기</strong><span>보지 않고 떠올려 쓴 뒤 답과 비교한다</span></li>
+    </ol>
+    {% else %}
+    {% if page.group == "course" %}<p class="chapter-no">{% if page.order == 0 %}준비{% else %}{{ page.order }}주차{% endif %}{% if tparts.size > 1 %}<span class="chapter-topic">{{ tparts | last }}</span>{% endif %}</p>
     {% elsif page.group == "ref" %}<p class="chapter-no">참고 자료 {{ page.order }}</p>{% endif %}
-    {% unless page.home %}<h1>{{ page.title }}</h1>{% endunless %}
+    <h1>{{ tparts | first }}</h1>
     {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
+    {% endif %}
     <div class="content">
       {{ content }}
     </div>
 
     {% if page.home %}
-    {% if course.size > 0 %}
-    <h2 class="cards-title">과정</h2>
-    <ol class="cards">
-      {% for p in course %}
-      <li><a href="{{ p.url | relative_url }}"{% if p.checks %} data-checks="{{ p.checks | join: ',' }}"{% endif %}><span class="num">{% if p.order == 0 %}준비{% else %}{{ p.order }}주{% endif %}</span><strong>{{ p.title }}</strong><span class="card-sum">{{ p.summary }}</span></a></li>
+    <h2 class="sec-title" id="course">과정</h2>
+    <ol class="weeks">
+      {% for p in course %}{% assign pt = p.title | split: " — " %}
+      {% if p.order == 1 %}<li class="wk-month"><strong>1개월 차</strong> 누구이고 무엇을 해도 되는가</li>{% endif %}
+      {% if p.order == 5 %}<li class="wk-month"><strong>2개월 차</strong> 보낸 값과 열린 연결을 의심한다</li>{% endif %}
+      {% if p.order == 9 %}<li class="wk-month"><strong>3개월 차</strong> 브라우저 쪽 공격과 배포</li>{% endif %}
+      <li><a href="{{ p.url | relative_url }}"{% if p.checks %} data-checks="{{ p.checks | join: ',' }}"{% endif %} data-week="{% if p.order == 0 %}준비{% else %}{{ p.order }}주{% endif %}" data-topic="{{ pt | last }}"><span class="wk">{% if p.order == 0 %}준비{% else %}{{ p.order }}주{% endif %}</span><span class="wk-body"><strong>{{ pt | last }}</strong><span class="wk-q">{{ pt | first }}</span><span class="card-sum">{{ p.summary }}</span></span></a></li>
       {% endfor %}
     </ol>
-    {% endif %}
     {% if refs.size > 0 %}
-    <h2 class="cards-title">참고 자료</h2>
-    <ol class="cards">
+    <h2 class="sec-title">참고 자료</h2>
+    <p class="sec-note">과정과 따로 읽을 수 있는 요약 글이다. 과정 글에서 필요할 때 연결한다.</p>
+    <ol class="reflist">
       {% for p in refs %}
-      <li><a href="{{ p.url | relative_url }}"><span class="num">참고 {{ p.order }}</span><strong>{{ p.title }}</strong><span class="card-sum">{{ p.summary }}</span></a></li>
+      <li><a href="{{ p.url | relative_url }}"><span class="wk">{{ p.order }}</span><span>{{ p.title }}</span></a></li>
       {% endfor %}
     </ol>
     {% endif %}
+    {% endif %}
+
+    {% if page.group == "course" and page.checks %}
+    <aside class="week-done" id="week-done" data-checks="{{ page.checks | join: ',' }}" hidden></aside>
     {% endif %}
 
     {% if page.group %}
@@ -83,10 +115,10 @@
     {% assign next_i = cur | plus: 1 %}
     <nav class="pager" aria-label="이전·다음 글">
       {% if cur > 0 %}{% assign pv = siblings[prev_i] %}
-      <a class="prev" href="{{ pv.url | relative_url }}"><span class="dir">← 이전</span><span class="t">{{ pv.title }}</span></a>
+      <a class="prev" href="{{ pv.url | relative_url }}"><span class="dir">← 이전{% if page.group == "course" %} · {% if pv.order == 0 %}준비{% else %}{{ pv.order }}주{% endif %}{% endif %}</span><span class="t">{{ pv.title | split: " — " | last }}</span></a>
       {% else %}<span></span>{% endif %}
       {% if next_i < siblings.size %}{% assign nx = siblings[next_i] %}
-      <a class="next" href="{{ nx.url | relative_url }}"><span class="dir">다음 →</span><span class="t">{{ nx.title }}</span></a>
+      <a class="next" href="{{ nx.url | relative_url }}"><span class="dir">다음{% if page.group == "course" %} · {{ nx.order }}주{% endif %} →</span><span class="t">{{ nx.title | split: " — " | last }}</span></a>
       {% else %}<span></span>{% endif %}
     </nav>
     {% endif %}
