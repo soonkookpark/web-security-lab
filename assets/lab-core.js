@@ -627,5 +627,5 @@
     return lab;
   }
 
-  return { createLab: createLab, DEFAULT_SERVER: DEFAULT_SERVER };
+  return { createLab: createLab, DEFAULT_SERVER: DEFAULT_SERVER, Table: Table, seed: seed, createClient: createClient };
 });

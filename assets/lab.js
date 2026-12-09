@@ -52,7 +52,8 @@
     play: 'M8 5v14l11-7z',
     check: 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z',
     cross: 'M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7l-1.4-1.4L9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z',
-    upload: 'M5 20h14v-2H5v2zm7-18L5.3 8.7l1.4 1.4L11 5.8V16h2V5.8l4.3 4.3 1.4-1.4L12 2z'
+    upload: 'M5 20h14v-2H5v2zm7-18L5.3 8.7l1.4 1.4L11 5.8V16h2V5.8l4.3 4.3 1.4-1.4L12 2z',
+    copy: 'M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z'
   };
   function icon(name) {
     var NS = 'http://www.w3.org/2000/svg';
@@ -180,12 +181,26 @@
     var actions = el('div', 'lab-actions');
     actions.appendChild(main);
     actions.appendChild(reset);
+    // 복사: 결과는 버튼 글자로 알린다(1.5초). 실패도 숨기지 않는다.
+    var copyT = null;
+    actions.appendChild(button('복사', false, function (b) {
+      var t = b.querySelector('.lab-btntext');
+      function flash(msg) { t.textContent = msg; clearTimeout(copyT); copyT = setTimeout(function () { t.textContent = '복사'; }, 1500); }
+      if (!navigator.clipboard || !navigator.clipboard.writeText) { flash('복사 실패'); return; }
+      navigator.clipboard.writeText(ta.value).then(function () { flash('복사됨'); }, function () { flash('복사 실패'); });
+    }, 'copy'));
     sec.appendChild(actions);
     var outwrap = el('div', 'lab-outwrap');
     outwrap.appendChild(el('span', 'lab-outlabel', isRun ? '출력' : '적용 결과'));
     outwrap.appendChild(out);
     sec.appendChild(outwrap);
     sec.appendChild(logs);
+    var local = el('details', 'lab-local');
+    local.appendChild(el('summary', '', '내 PC 서버에서 하려면'));
+    local.appendChild(el('p', '', isRun
+      ? 'http://localhost:3000 을 연 탭에서 F12 → Console에 붙여넣고 Enter.'
+      : 'local/server.js에서 같은 경로의 예전 코드를 지우고 붙여넣는다. 저장한 뒤 터미널에서 Ctrl+C → node server.js.'));
+    sec.appendChild(local);
 
     // Tab은 가로채지 않는다(키보드 사용자가 갇히지 않게). Ctrl+Enter만 실행.
     ta.addEventListener('keydown', function (e) {
@@ -222,6 +237,9 @@
     });
     p.appendChild(b);
     p.appendChild(res);
+    var hint = el('p', 'lab-localhint', '내 PC 서버: ');
+    hint.appendChild(el('code', '', 'node check.js ' + id));
+    p.appendChild(hint);
   }
 
   // DB 보기

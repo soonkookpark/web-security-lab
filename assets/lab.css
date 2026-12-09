@@ -104,3 +104,15 @@
 
 .lab-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .lab-btn, .lab-log summary::before { transition: none; } }
+
+/* 내 PC 서버 안내: 작고 조용하게 */
+.lab-local { border-top: 1px solid var(--lab-rule); font-size: var(--text-xs); }
+.lab-local summary { display: flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: var(--space-md); color: var(--lab-muted); cursor: pointer; list-style: none; }
+.lab-local summary::-webkit-details-marker { display: none; }
+.lab-local summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform var(--dur-micro); }
+.lab-local[open] summary::before { transform: rotate(45deg); }
+.lab-local summary:hover { color: var(--lab-ink); }
+.lab-local summary:focus-visible { outline: 2px solid var(--lab-info); outline-offset: -2px; }
+.lab-local p { margin: 0; padding: 0 var(--space-md) var(--space-sm); color: var(--lab-ink); }
+.lab-localhint { flex: 1 1 100%; margin: 0; font-size: var(--text-xs); color: var(--color-muted); }
+.lab-localhint code { font-family: var(--font-mono); }

@@ -372,3 +372,6 @@ details[open].hint > summary, details[open].answer > summary { border-bottom: va
 .content ul.task-list li, .content ul.contains-task-list li { padding: 6px 0; }
 /* 맨 위로 */
 .to-top { border-radius: 999px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18); }
+
+/* 실습 서버 위치 안내 */
+.where-server { max-width: 68ch; margin: 0 0 var(--space-md); padding: var(--space-xs) var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-left: 4px solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper-3); font-size: var(--text-sm, 0.9375rem); }

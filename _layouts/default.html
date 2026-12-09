@@ -78,6 +78,7 @@
     <h1>{{ tparts | first }}</h1>
     {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
     {% endif %}
+    {% if page.group == "course" and page.order > 0 %}<p class="where-server">실습 서버는 두 곳에서 쓸 수 있다. 이 페이지 안의 가짜 서버(설치 없음), 또는 내 PC의 진짜 서버. <a href="{{ '/w00-setup.html' | relative_url }}#local-server">내 PC 서버 준비하기</a></p>{% endif %}
     <div class="content">
       {{ content }}
     </div>

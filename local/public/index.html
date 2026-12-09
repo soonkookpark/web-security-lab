@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>웹 보안 실습 (내 PC)</title>
+<style>
+  body { font: 16px/1.6 sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+  code { background: #eee; padding: 0 .3em; }
+  #stage { border: 1px dashed #999; padding: .5rem; min-height: 2rem; }
+</style>
+</head>
+<body>
+<h1>웹 보안 실습 서버</h1>
+<p>이 서버는 내 PC 안에서만 켜집니다 (127.0.0.1). 가짜 데이터만 들어 있습니다.</p>
+<ol>
+  <li><code>F12</code> 를 눌러 개발자 도구를 엽니다.</li>
+  <li><b>Console</b> 탭을 엽니다.</li>
+  <li>글의 <b>[브라우저]</b> 코드를 붙여넣고 <code>Enter</code> 를 누릅니다.</li>
+</ol>
+<p>결과가 화면에 그려지는 실습은 아래 칸에 나타납니다.</p>
+<div id="stage"></div>
+<script>
+  window.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const stage = document.getElementById('stage');
+  window.lab = {
+    cookies() {
+      console.info('HttpOnly 쿠키는 여기서 안 보입니다. 개발자 도구의 Application 탭에서 보세요.');
+      return document.cookie.split(';').map((s) => s.trim()).filter(Boolean).map((s) => {
+        const i = s.indexOf('=');
+        return { name: s.slice(0, i), value: s.slice(i + 1) };
+      });
+    },
+    setCookie(n, v) { document.cookie = encodeURIComponent(n) + '=' + encodeURIComponent(v) + '; path=/'; },
+    clearCookies() {
+      document.cookie.split(';').forEach((s) => {
+        const n = s.split('=')[0].trim();
+        if (n) document.cookie = n + '=; path=/; max-age=0';
+      });
+    },
+    db(t) { return fetch('/__lab/db/' + t, { headers: { 'x-lab': '1' } }).then((r) => r.json()); },
+    render(html) { stage.innerHTML = html; },
+    renderText(t) { stage.textContent = t; },
+    get origin() { return location.origin; },
+    set origin(v) { console.warn('진짜 브라우저는 출처를 속일 수 없습니다. 터미널에서 node check.js w10-csrf 로 확인하세요'); }
+  };
+</script>
+</body>
+</html>

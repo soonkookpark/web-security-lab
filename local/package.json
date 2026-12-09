@@ -1,0 +1,7 @@
+{
+  "name": "web-security-lab-local",
+  "private": true,
+  "description": "내 PC에서 돌리는 웹 보안 실습 서버",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^5.0.0", "ws": "^8.0.0" }
+}
