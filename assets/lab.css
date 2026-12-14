@@ -142,3 +142,5 @@
 .lab-cmd { padding: 8px 12px; border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); }
 .lab-dbbox .lab-checklocal { padding: var(--space-sm) var(--space-md); color: var(--lab-ink); }
 .lab-dbbox .lab-cmd { background: transparent; border-color: var(--lab-rule); }
+.lab-block ol.lab-steps { margin: 0; padding: var(--space-sm) var(--space-md) var(--space-sm) calc(var(--space-md) + 1.6em); list-style-position: outside; }
+.lab-mode .lab-modehelp ol { padding-left: 1.6em; }
