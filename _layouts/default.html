@@ -51,7 +51,7 @@
     {% assign tparts = page.title | split: " — " %}
     {% if page.home %}
     <section class="hero">
-      <p class="eyebrow">웹 12주는 설치 없이 · 이어서 기초 체력 12주</p>
+      <p class="eyebrow">웹 12주는 설치 없이 · 이어서 기초 체력, 통신하는 프로그램</p>
       <h1>내 사이트로 배우는 <span class="nb">웹 보안</span></h1>
       <p class="lead">코딩은 할 줄 알지만 보안은 처음인 사람을 위한 과정이다. 이 블로그 안에서 요청을 보내고, 서버 코드를 고치고, 제대로 막았는지 판정까지 받는다.</p>
       <div class="hero-actions">
@@ -91,6 +91,7 @@
       {% if p.order == 5 %}<li class="wk-month"><strong>2개월 차</strong> 보낸 값과 열린 연결을 의심한다</li>{% endif %}
       {% if p.order == 9 %}<li class="wk-month"><strong>3개월 차</strong> 브라우저 쪽 공격과 배포</li>{% endif %}
       {% if p.order == 13 %}<li class="wk-month"><strong>4~6개월 차</strong> 기초 체력: 요청이 실려 가는 길 (리눅스 설치 필요)</li>{% endif %}
+      {% if p.order == 25 %}<li class="wk-month"><strong>7~9개월 차</strong> 서버와 통신하는 프로그램: 사용자 손의 프로그램은 사용자 것</li>{% endif %}
       <li><a href="{{ p.url | relative_url }}"{% if p.checks %} data-checks="{{ p.checks | join: ',' }}"{% endif %} data-week="{% if p.order == 0 %}준비{% else %}{{ p.order }}주{% endif %}" data-topic="{{ pt | last }}"><span class="wk">{% if p.order == 0 %}준비{% else %}{{ p.order }}주{% endif %}</span><span class="wk-body"><strong>{{ pt | last }}</strong><span class="wk-q">{{ pt | first }}</span><span class="card-sum">{{ p.summary }}</span></span></a></li>
       {% endfor %}
     </ol>

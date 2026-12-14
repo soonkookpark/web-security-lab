@@ -1,0 +1,146 @@
+---
+layout: default
+title: 메시지 검증
+order: 27
+group: course
+summary: 깨진 메시지, 너무 큰 메시지, 엉뚱한 값이 와도 서버가 버티고 오류로 답하게 고친다.
+---
+
+> 이 글의 실습은 내 PC(`localhost`)의 내 서버에만 한다. 남의 게임, 남의 앱, 남의 서버에는 같은 일을 하지 않는다. 25~36주 전체 안내는 [3단계 안내](14-stage3.html)에 있다.
+{: .warn}
+
+**개념**: 서버는 규칙을 지키는 클라이언트만 온다고 가정하면 안 된다. 지난주에 봤듯 누구나 바이트를 직접 만들어 보낼 수 있다. 서버는 메시지를 처리하기 전에 네 가지를 본다.
+
+| 검사 | 질문 |
+|---|---|
+| 크기 | 적힌 길이가 우리가 정한 한도 안인가 |
+| 형식 | 약속한 형식(JSON)으로 읽히는가 |
+| 종류 | 아는 메시지 종류인가 |
+| 값 | 숫자 자리에 숫자가, 범위 안의 값이 왔는가 |
+
+하나라도 어긋나면 처리하지 않고 오류로 답한다. 서버가 멈추거나, 한없이 기다리거나, 내부 오류 내용을 내보내면 안 된다. 웹 5주차(입력 검증)와 같은 일을 한 층 아래에서 한다.
+
+## 따라 하기
+
+먼저 지금 서버가 어떻게 되는지 본다. `mini.py`의 맨 아래 네 줄을 지우고 하나씩 넣어 실행한다.
+
+길이는 5천만이라고 적고 내용은 조금만 보낸다.
+
+```python
+s.sendall(struct.pack(">I", 50_000_000) + b'{"type":"state"}')
+recv()
+```
+
+답이 오지 않는다. 서버는 나머지 5천만 바이트를 기다리며 이 연결을 붙들고 있다. Ctrl+C로 끊는다. 이런 연결을 많이 만들면 서버의 자리가 다 찬다.
+
+닫는 괄호가 없는 JSON을 보낸다.
+
+```python
+body = b'{"type": "state", '
+s.sendall(struct.pack(">I", len(body)) + body)
+recv()
+```
+
+서버 터미널에 `연결 처리 중 오류`가 찍히고 연결이 끊긴다. 답은 없다.
+
+이제 `server.py`를 고친다. 아래 조각들을 같은 이름의 함수 자리에 덮어쓰고, 새 것은 `HANDLERS` 위에 넣는다.
+
+크기와 형식. `recv_msg`를 바꾸고 예외 두 개를 새로 만든다.
+
+```python
+class TooBig(Exception):
+    pass
+
+
+class BadMessage(Exception):
+    pass
+
+
+def recv_msg(sock):
+    head = recv_exact(sock, 4)
+    if head is None:
+        return None
+    (n,) = struct.unpack(">I", head)
+    if n > MAX_LEN:                     # 적힌 길이를 믿지 않는다
+        raise TooBig()
+    body = recv_exact(sock, n)
+    if body is None:
+        return None
+    try:
+        m = json.loads(body)
+    except ValueError:
+        raise BadMessage()
+    if not isinstance(m, dict) or not isinstance(m.get("type"), str):
+        raise BadMessage()
+    return m
+```
+
+연결을 처리하는 `Handler`를 바꾼다. 오류에 답하고, 오래 조용한 연결은 끊는다.
+
+```python
+class Handler(socketserver.BaseRequestHandler):
+    def handle(self):
+        c = Conn()
+        self.request.settimeout(300)            # 5분 동안 조용한 연결은 끊는다
+        while True:
+            try:
+                m = recv_msg(self.request)
+            except TooBig:
+                send_msg(self.request, {"ok": False, "error": "too_big"})
+                break                           # 어디까지가 메시지인지 알 수 없으니 끊는다
+            except BadMessage:
+                send_msg(self.request, {"ok": False, "error": "bad_message"})
+                continue
+            except OSError:
+                break
+            if m is None:
+                break
+            print("받음:", m)
+            send_msg(self.request, handle(c, m))
+```
+
+종류와 값. `handle`을 바꾸고 값 검사 도구 `need_int`를 새로 만든다.
+
+```python
+def need_int(m, key, lo, hi):
+    v = m.get(key)
+    if type(v) is not int or not lo <= v <= hi:
+        raise Refuse("bad_" + key)
+    return v
+
+
+def handle(c, m):
+    try:
+        fn = HANDLERS.get(m["type"])
+        if fn is None:
+            raise Refuse("unknown_type")
+        with LOCK:
+            out = fn(c, m)
+        return {"ok": True, **out}
+    except Refuse as e:
+        return {"ok": False, "error": str(e)}
+    except Exception as e:
+        print("처리 중 오류:", repr(e))      # 자세한 내용은 서버 기록에만 남긴다
+        return {"ok": False, "error": "bad_message"}
+```
+
+서버를 껐다 켜고(Ctrl+C 뒤 `python3 server.py`) 판정을 돌린다.
+
+```bash
+python3 check.py g27-big g27-json g27-type
+```
+
+세 개가 "통과"로 바뀐다.
+
+## 해 볼 것
+
+- 위의 두 실험을 다시 한다. 이번에는 답이 바로 온다. 무엇이라고 오는가?
+- `too_big`일 때는 연결을 끊고 `bad_message`일 때는 계속 받는다. 왜 다르게 하는가? 길이 표시 방식에서 "다음 메시지가 어디서 시작하는지"를 생각한다.
+- `need_int`는 `type(v) is not int`로 검사한다. Python에서 `True`는 숫자 1로 계산된다. `isinstance(v, int)`로 쓰면 `"qty": true`가 통과하는지 직접 확인한다.
+- 마지막 `except Exception`이 클라이언트에 `repr(e)`를 그대로 보내면 무엇이 새는가? 웹 12주차의 에러 메시지와 같은 문제다.
+
+## 확인 질문
+
+- 네 가지 검사를 순서대로 적고, 각각 빠졌을 때 생기는 일을 한 줄씩 쓴다.
+- 5분 제한이 없다면 "길이 4바이트 중 2바이트만 보내고 가만히 있는 연결"은 어떻게 되는가?
+- `MAX_LEN`을 4096으로 둔 근거는 무엇이어야 하는가? 25주차의 메시지 표에서 가장 큰 메시지를 찾아 답한다.

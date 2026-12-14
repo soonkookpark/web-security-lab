@@ -59,6 +59,7 @@ app.use((req, res, next) => {
   req.session = sessions.get(req.cookies.sid);
   next();
 });
+app.get('/favicon.ico', (req, res) => res.status(204).end());   // 브라우저가 알아서 찾는 탭 아이콘. 없다고 답해 콘솔 404를 없앤다
 app.use(express.static(path.join(__dirname, 'public')));
 
 // 실습 전용 들여다보기 창. 실제 서비스에는 절대 두지 않는다.
