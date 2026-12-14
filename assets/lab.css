@@ -144,3 +144,6 @@
 .lab-dbbox .lab-cmd { background: transparent; border-color: var(--lab-rule); }
 .lab-block ol.lab-steps { margin: 0; padding: var(--space-sm) var(--space-md) var(--space-sm) calc(var(--space-md) + 1.6em); list-style-position: outside; }
 .lab-mode .lab-modehelp ol { padding-left: 1.6em; }
+.content .lab-block ol.lab-steps { margin: 0; padding: 12px 16px 12px 2.6em; list-style: decimal outside; }
+.content .lab-block ol.lab-steps li { margin: 4px 0; padding-left: 2px; }
+.lab-dbbox .lab-cmd { color: var(--lab-ink); }

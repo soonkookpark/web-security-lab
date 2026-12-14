@@ -1,6 +1,6 @@
 ---
 layout: default
-title: 서버 켜기와 실습 약속 — 실습 서버 준비와 약속
+title: 시작하기 — 실습 서버 준비와 약속
 order: 0
 group: course
 summary: 과정의 지도와 한 주의 흐름을 보고, 실행기를 직접 눌러 익히고, 실습 약속을 정한다.
