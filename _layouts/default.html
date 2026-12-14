@@ -51,7 +51,7 @@
     {% assign tparts = page.title | split: " — " %}
     {% if page.home %}
     <section class="hero">
-      <p class="eyebrow">12주 과정 · 설치할 것 없음</p>
+      <p class="eyebrow">웹 12주는 설치 없이 · 이어서 기초 체력 12주</p>
       <h1>내 사이트로 배우는 <span class="nb">웹 보안</span></h1>
       <p class="lead">코딩은 할 줄 알지만 보안은 처음인 사람을 위한 과정이다. 이 블로그 안에서 요청을 보내고, 서버 코드를 고치고, 제대로 막았는지 판정까지 받는다.</p>
       <div class="hero-actions">
@@ -78,7 +78,7 @@
     <h1>{{ tparts | first }}</h1>
     {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
     {% endif %}
-    {% if page.group == "course" and page.order > 0 %}<p class="where-server">실습 서버는 두 곳에서 쓸 수 있다. 이 페이지 안의 가짜 서버(설치 없음), 또는 내 PC의 진짜 서버. <a href="{{ '/w00-setup.html' | relative_url }}#local-server">내 PC 서버 준비하기</a></p>{% endif %}
+    {% if page.group == "course" and page.order > 0 and page.order < 13 %}<p class="where-server">실습 서버는 두 곳에서 쓸 수 있다. 이 페이지 안의 가짜 서버(설치 없음), 또는 내 PC의 진짜 서버. <a href="{{ '/w00-setup.html' | relative_url }}#local-server">내 PC 서버 준비하기</a></p>{% endif %}
     <div class="content">
       {{ content }}
     </div>
@@ -90,6 +90,7 @@
       {% if p.order == 1 %}<li class="wk-month"><strong>1개월 차</strong> 누구이고 무엇을 해도 되는가</li>{% endif %}
       {% if p.order == 5 %}<li class="wk-month"><strong>2개월 차</strong> 보낸 값과 열린 연결을 의심한다</li>{% endif %}
       {% if p.order == 9 %}<li class="wk-month"><strong>3개월 차</strong> 브라우저 쪽 공격과 배포</li>{% endif %}
+      {% if p.order == 13 %}<li class="wk-month"><strong>4~6개월 차</strong> 기초 체력: 요청이 실려 가는 길 (리눅스 설치 필요)</li>{% endif %}
       <li><a href="{{ p.url | relative_url }}"{% if p.checks %} data-checks="{{ p.checks | join: ',' }}"{% endif %} data-week="{% if p.order == 0 %}준비{% else %}{{ p.order }}주{% endif %}" data-topic="{{ pt | last }}"><span class="wk">{% if p.order == 0 %}준비{% else %}{{ p.order }}주{% endif %}</span><span class="wk-body"><strong>{{ pt | last }}</strong><span class="wk-q">{{ pt | first }}</span><span class="card-sum">{{ p.summary }}</span></span></a></li>
       {% endfor %}
     </ol>
