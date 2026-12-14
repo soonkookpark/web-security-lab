@@ -109,12 +109,12 @@
     });
     box.appendChild(seg);
     var local = only(el('div', 'lab-modehelp'), 'local');
-    local.appendChild(rich('p', '', '내 컴퓨터에서 서버를 직접 켜고 한다. 처음이면 아래 링크의 준비부터 한다.'));
+    local.appendChild(rich('p', '', '내 컴퓨터에서 서버를 직접 켜고 한다. 처음이면 아래 링크의 준비부터 한다. 코드 상자는 "2. 해 보기"부터 나오고, "1. 배우기"는 읽기만 하면 된다.'));
     var ol = el('ol');
     ['터미널에서 `local` 폴더로 가서 `node server.js`를 실행한다. "서버가 켜졌습니다"가 나오면 그 창은 그대로 둔다.',
       '브라우저에서 `http://localhost:3000`을 열고 `F12`를 누른 뒤 Console(콘솔) 탭을 고른다.',
-      '글의 [브라우저] 코드는 [복사]해서 콘솔에 붙여넣고 Enter를 누른다. 결과는 콘솔에 나온다.',
-      '글의 [서버] 코드는 `local/server.js` 파일을 고치고 서버를 껐다 켠다. 블록마다 어디를 고치는지 적혀 있다.'
+      '글을 읽다 보면 어두운 코드 상자가 나온다. 왼쪽 위에 파란 "브라우저" 딱지가 붙은 상자는 브라우저가 서버로 보내는 요청이다. [복사]해서 콘솔에 붙여넣고 Enter를 누른다. 결과는 콘솔에 나온다.',
+      '노란 "서버" 딱지가 붙은 상자는 서버 코드다. `local/server.js` 파일에 넣고 서버를 껐다 켠다. 상자마다 어디를 고치는지 적혀 있다.'
     ].forEach(function (t) { ol.appendChild(rich('li', '', t)); });
     local.appendChild(ol);
     local.appendChild(rich('p', '', 'Chrome이 붙여넣기를 막으면 콘솔에 `allow pasting`이라고 직접 치고 Enter를 누른 뒤 다시 붙여넣는다. 콘솔에 빨간 `favicon.ico 404`가 보여도 실습과 상관없으니 넘어간다.'));
