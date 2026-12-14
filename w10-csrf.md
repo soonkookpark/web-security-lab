@@ -110,7 +110,9 @@ WebSocket은 HTTP 요청 하나(핸드셰이크)로 시작하고 이 요청에�
 
 아래 블록은 내 브라우저 역할을 한다. [복사]해서 `localhost:3000`의 콘솔에 붙여넣으면 내 PC의 실습 서버로 요청이 간다. 코드를 고쳐서 보내도 된다. 실제 인터넷으로는 아무것도 나가지 않는다.
 
-이 실행기에서는 `lab.origin`이 요청이 시작된 페이지의 출처를 뜻한다. 기본은 `http://localhost:3000`이고 우리 서버와 같다. 값을 `http://other.example` 같은 다른 출처로 바꾸면 "다른 사이트의 페이지에서 보낸 요청"을 흉내 낼 수 있다. 요청은 실제로 나가지 않고 가짜 서버로만 간다. 이 부분은 진짜 브라우저로는 할 수 없다. 진짜 브라우저는 출처를 속이지 못하기 때문이다. `lab.origin`을 바꾸는 상자는 글 맨 위 "실습할 곳"을 **이 페이지 안**으로 바꿔서 해 보고, 내 PC 서버가 막는지는 `node check.js w10-csrf`로 확인한다.
+`lab.origin`은 요청이 시작된 페이지의 출처를 뜻한다. 내 PC에서는 항상 `http://localhost:3000`이고 우리 서버와 같다. 이 글의 상자 중에는 `lab.origin = 'http://other.example'`처럼 값을 바꿔 "다른 사이트의 페이지에서 보낸 요청"을 흉내 내는 것이 있다. 그런데 진짜 브라우저는 출처를 속이지 못한다. 그래서 **내 PC 서버에서는 이 줄이 아무 효과가 없고** 콘솔에 경고만 나온다. `lab.origin`을 바꾸는 상자는 내 PC에서 항상 같은 출처의 정상 요청처럼 `200`이 나온다. 고장이 아니다.
+
+정리하면 이렇다. `lab.origin`을 바꾸는 상자의 결과는 글 맨 위 "실습할 곳"을 **이 페이지 안**으로 바꿔서 본다. 내 PC 서버가 진짜로 막는지는 `node check.js w10-csrf`와 `node check.js w10-ws-origin`으로 확인한다. 판정 프로그램은 서버에 직접 다른 출처 헤더를 실어 보내기 때문에 내 PC에서도 속일 수 있다.
 
 ### 2-1. 앨리스로 로그인한다
 
@@ -124,7 +126,7 @@ console.log(r.status, await r.json());
 ```
 {: .run}
 
-`200 { "ok": true }`가 나오면 로그인됐다. 세션 쿠키는 실행기가 브라우저처럼 보관한다.
+`200 { ok: true }`가 나오면 로그인됐다. 세션 쿠키는 브라우저가 보관한다.
 
 ### 2-2. 같은 사이트에서 이메일을 바꾼다 (정상 요청)
 
@@ -159,7 +161,7 @@ lab.origin = 'http://localhost:3000'; // 출처를 원래대로
 ```
 {: .run}
 
-`200`이 나오고 이메일이 `changed@example.test`로 바뀐다. 앨리스는 이 요청을 보낸 적이 없고 다른 사이트의 페이지가 앨리스의 브라우저를 시켜 보냈다. 서버는 앨리스의 쿠키를 보고 그대로 받아 줬다.
+`200`이 나오고 이메일이 `changed@example.test`로 바뀐다. 앨리스는 이 요청을 보낸 적이 없고 다른 사이트의 페이지가 앨리스의 브라우저를 시켜 보냈다. 서버는 앨리스의 쿠키를 보고 그대로 받아 줬다. (내 PC에서는 출처를 바꿀 수 없어서 콘솔에 경고가 한 줄 더 나온다. 결과는 같지만 실제로는 같은 출처의 요청이다. 위 설명을 다시 읽는다.)
 
 응답만 믿지 말고 DB도 열어 본다.
 
@@ -167,7 +169,7 @@ lab.origin = 'http://localhost:3000'; // 출처를 원래대로
 
 `id: 1`의 `email`이 바뀌어 있다.
 
-참고로 이 실행기의 가짜 브라우저는 서버가 `SameSite`를 지정하지 않은 쿠키를 다른 출처의 요청에도 붙인다. 속성이 없을 때 `Lax`로 취급하는 것은 Chromium 계열의 동작이고 모든 브라우저가 그렇지는 않다. 이 실습은 속성을 지정하지 않았을 때 쿠키가 붙는 쪽의 브라우저를 흉내 낸다.
+참고로 "이 페이지 안" 모드의 가짜 브라우저는 서버가 `SameSite`를 지정하지 않은 쿠키를 다른 출처의 요청에도 붙인다. 속성이 없을 때 `Lax`로 취급하는 것은 Chromium 계열의 동작이고 모든 브라우저가 그렇지는 않다. 이 모드는 속성을 지정하지 않았을 때 쿠키가 붙는 쪽의 브라우저를 흉내 낸다.
 
 ### 2-4. 판정한다
 
@@ -181,7 +183,7 @@ lab.origin = 'http://localhost:3000'; // 출처를 원래대로
 
 ### 2-5. WebSocket도 다른 출처에서 열린다
 
-이번에는 다른 출처에서 WebSocket 연결을 연다. 앨리스의 채팅방 `room-a`로 메시지를 하나 보내 본다.
+이번에는 다른 출처에서 WebSocket 연결을 연다. 앨리스의 채팅방 `room-a`로 메시지를 하나 보내 본다. (내 PC에서는 `lab.origin`이 바뀌지 않으므로 같은 출처에서 연 연결이 되고, 서버 로그에는 `origin=http://localhost:3000`이 찍힌다. 다른 출처의 모습은 "이 페이지 안" 모드에서 본다.)
 
 ```js
 lab.origin = 'http://other.example';
@@ -198,11 +200,11 @@ lab.origin = 'http://localhost:3000';
 ```
 {: .run}
 
-`연결됨`이 나오고 이어서 서버가 돌려준 `chat.message`가 보인다. 서버 로그에는 `user=1 origin=http://other.example`이 찍힌다. 다른 출처에서 연 연결이 앨리스의 세션으로 인정됐고 앨리스가 받는 응답을 읽을 수도 있다.
+`연결됨`이 나오고 이어서 서버가 돌려준 `chat.message`가 보인다. "이 페이지 안" 모드의 서버 로그에는 `user=1 origin=http://other.example`이 찍힌다. 다른 출처에서 연 연결이 앨리스의 세션으로 인정됐고 앨리스가 받는 응답을 읽을 수도 있다.
 
 ## 3. 막기
 
-이제 서버 개발자 자리에 앉는다. 코드를 고쳐서 `local/server.js`에 넣고 서버를 껐다 켠 뒤 2번의 요청을 다시 실행해 본다.
+이제 서버 개발자 자리에 앉는다. 코드를 고쳐서 `local/server.js`에 넣고 서버를 껐다 켠 뒤 2번의 요청을 다시 실행해 본다. 앞 주의 수정은 `server.js`에 그대로 둔다. 내 PC 서버에서는 `lab.origin`을 바꾸는 상자가 막힌 결과를 보여 주지 못하므로 3-1과 3-2의 확인은 4번 판정으로 한다.
 
 시작하기 전에 서버를 한 번 껐다 켠다(`Ctrl+C` 뒤 `node server.js`). 앨리스의 이메일이 처음 값으로 돌아간다.
 
@@ -264,7 +266,7 @@ app.post('/api/me/email', async (req, res) => {
 
 </details>
 
-[적용]한 뒤 2-3의 요청을 다시 보내 본다.
+3-1을 `server.js`에 넣고 서버를 다시 켠 뒤 2-3의 요청을 다시 보내 본다. 서버를 켜면 로그인이 사라지므로 이 상자가 로그인부터 한다.
 
 ```js
 await fetch('/api/login', {
@@ -287,15 +289,16 @@ await change('alice-new@example.test');
 ```
 {: .run}
 
-답안대로 적용했다면 다른 출처의 요청은 `403 { "error": "bad_origin" }`이고 같은 출처의 요청은 `200`이다.
+답안대로 적용했다면 "이 페이지 안" 모드에서는 다른 출처의 요청이 `403 { error: 'bad_origin' }`이고 같은 출처의 요청은 `200`이다. 내 PC 서버에서는 출처를 바꿀 수 없어 두 줄 모두 `200`이 나온다. 막혔는지는 `node check.js w10-csrf`로 본다.
 
 ### 3-2. WebSocket 핸드셰이크에서 Origin을 확인한다
 
 할 일: `wss.verifyOrigin`에 함수를 넣는다. 연결 요청의 `Origin`이 `http://localhost:3000`일 때만 `true`를 돌려준다. `false`를 돌려주면 서버는 연결을 거부한다.
 
+아래 한 줄은 지금 `server.js`에 없다. 새로 넣는 코드이므로 `start();` 줄 바로 위에 넣는다.
+
 ```js
-// 지금은 verifyOrigin이 비어 있다. 아래 줄을 완성해서 적용한다
-// wss.verifyOrigin = (origin) => ...;
+wss.verifyOrigin = undefined;   // 지금은 비어 있다. 함수로 바꿔 완성한다
 ```
 {: .server}
 
@@ -310,25 +313,24 @@ await change('alice-new@example.test');
 <summary>정답 코드와 해설</summary>
 
 ```js
-const ALLOWED_ORIGIN = 'http://localhost:3000';
-
-// WebSocket은 SameSite 쿠키·CORS가 막아 주지 않으므로 핸드셰이크에서 직접 검사
-wss.verifyOrigin = (origin) => origin === ALLOWED_ORIGIN;
+wss.verifyOrigin = (origin) => origin === 'http://localhost:3000';   // WebSocket은 SameSite 쿠키·CORS가 막아 주지 않으므로 핸드셰이크에서 직접 검사
 ```
 {: .server}
 
+- 이 줄은 3-1의 `const ALLOWED_ORIGIN`에 기대지 않고 주소를 직접 적었다. 3-1의 상수와 같은 이름의 `const`를 한 번 더 쓰면 서버가 켜지지 않기(`SyntaxError`) 때문이다.
+- `wss.verifyOrigin = undefined;` 줄을 만들었다면 그 줄은 지우고 이 줄로 바꾼다.
 - 연결을 연 다음에 확인하면 늦다. 핸드셰이크 단계에서 거부해야 한다.
 - 허용 출처가 여러 개면 목록으로 두고 완전 일치로 비교한다.
 
 </details>
 
-[적용]한 뒤 2-5를 다시 실행하면 `연결됨` 대신 `오류`와 `닫힘 1006`이 나온다. 서버 로그에는 `WebSocket 연결 거부: HTTP 403 (Origin http://other.example)`가 찍힌다.
+적용한 뒤 "이 페이지 안" 모드에서 2-5를 다시 실행하면 `연결됨` 대신 `오류`와 `닫힘 1006`이 나오고 서버 로그에 `WebSocket 연결 거부: HTTP 403 (Origin http://other.example)`가 찍힌다. 내 PC에서는 출처를 바꿀 수 없으므로 `node check.js w10-ws-origin`으로 확인한다.
 
 ### 3-3. 세션 쿠키에 SameSite를 명시한다
 
 Origin 확인은 서버가 하는 검사다. 두 번째 층인 SameSite는 브라우저에게 쿠키를 아예 붙이지 말라고 알린다. 로그인 코드에서 쿠키를 만드는 부분만 고친다.
 
-할 일: `res.cookie('sid', sid)`에 `httpOnly: true`와 `sameSite: 'Lax'`를 넣는다.
+할 일: `res.cookie('sid', sid)`에 `httpOnly: true`와 `sameSite: 'Lax'`를 넣는다. 2주차에서 이미 했다면 `server.js`의 그 줄이 아래 정답과 같은지 확인만 하고 넘어간다. 8주차의 로그인 횟수 제한을 넣었다면 로그인 라우트를 통째로 바꾸지 말고 `res.cookie` 한 줄만 고친다.
 
 ```js
 app.post('/api/login', async (req, res) => {
@@ -370,6 +372,7 @@ app.post('/api/login', async (req, res) => {
 ```
 {: .server}
 
+- 바꾼 곳은 `res.cookie` 한 줄이다. 라우트를 통째로 붙이면 8주차의 횟수 제한이 지워질 수 있으니 이 줄만 바꾼다.
 - `sameSite`를 명시했다. 기본값에 기대면 브라우저에 따라 결과가 달라진다.
 - `Lax`는 일반적인 링크 이동에서는 쿠키를 보내므로 로그인 상태가 유지되고 다른 사이트에서 보낸 `fetch`와 POST에는 붙지 않는다.
 - 실제 서비스에서는 `Secure`도 넣는다. `Secure`는 HTTPS 연결에서만 쿠키를 보내는 속성이다. 이 실습 서버는 HTTP라서 뺐다.
@@ -377,7 +380,7 @@ app.post('/api/login', async (req, res) => {
 
 </details>
 
-[적용]한 뒤 로그인부터 다시 하고 다른 출처의 요청을 보낸다. 3-1과 3-3을 모두 적용했다면 쿠키가 아예 붙지 않으므로 서버는 누구인지 모르고 `401`로 답한다.
+적용한 뒤 로그인부터 다시 하고 다른 출처의 요청을 보낸다. "이 페이지 안" 모드에서 3-1과 3-3을 모두 적용했다면 쿠키가 아예 붙지 않으므로 서버는 누구인지 모르고 `401`로 답한다. 내 PC에서는 같은 출처의 요청이라 `200`이 나온다. 이때 `쿠키: []`가 나오는 것은 `HttpOnly` 쿠키를 콘솔에서 읽을 수 없어서다. 쿠키 속성은 Application 탭에서 `HttpOnly`와 `SameSite` 칸으로 확인한다.
 
 ```js
 await fetch('/api/login', {

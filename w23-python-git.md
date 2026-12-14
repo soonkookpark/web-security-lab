@@ -13,7 +13,7 @@ summary: 내 서버를 점검하는 작은 도구를 만들고 기록을 남긴�
 
 기록은 Git으로 남긴다. 무엇을 언제 바꿨는지가 남아야 나중에 "언제부터 뚫려 있었나"에 답할 수 있다.
 
-**따라 하기**: 웹 과정의 `local` 서버를 켜 두고 `~/lab/probe.py`를 만든다. 설치 없이 기본 라이브러리만 쓴다.
+**따라 하기**: 터미널 하나에서 WSL 안의 `local` 서버를 켜 둔다(`cd ~/lab/web-security-lab/local && node server.js`). 다른 터미널에서 `~/lab/probe.py`를 만든다. 설치 없이 기본 라이브러리만 쓴다.
 
 ```python
 import json
@@ -47,18 +47,23 @@ expect("남의 주문은 404", call("GET", "/api/orders/1002")[0], 404)
 print(f"{sum(checks)}/{len(checks)} 통과")
 ```
 
-실행한다. 원본 서버라면 마지막 줄이 실패한다. 웹 4주차의 정답대로 서버를 고치고 다시 돌려 통과로 바뀌는지 본다.
+`python3 probe.py`로 실행한다. 원본 서버라면 "남의 주문은 404" 줄이 실패하고 마지막 줄은 `3/4 통과`다. 웹 4주차의 정답대로 서버를 고치고 다시 돌려 통과로 바뀌는지 본다.
 
 Git으로 남긴다.
 
 ```bash
 cd ~/lab
 git init
-printf 'key.pem\n*.log\njar.txt\n' > .gitignore     # 비밀과 찌꺼기는 올리지 않는다
+git config user.name "내 이름"              # 이 폴더에서만 쓰는 이름표. 영어로 써도 된다
+git config user.email "me@example.com"      # 아무 주소나 된다(이 폴더 밖으로 나가지 않는다)
+printf '*.pem\n*.key\nsecret.txt\n.env\n*.log\njar.txt\nweb-security-lab/\n' > .gitignore   # 비밀과 찌꺼기는 올리지 않는다
 git add .
+git status --short                           # 올라갈 목록. secret.txt, my.key, .env가 없어야 한다
 git commit -m "1단계 실습 도구"
 git log --oneline
 ```
+
+`web-security-lab/`은 13주차에 받은 실습 서버 복사본이라 따로 기록하지 않는다.
 
 ## 해 볼 것
 

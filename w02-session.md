@@ -103,7 +103,7 @@ Set-Cookie: sid=9f3a...; HttpOnly; Secure; SameSite=Lax; Max-Age=3600
 
 ### 2-1. 로그인하고 쿠키를 본다
 
-로그인 요청을 보낸 뒤 서버가 준 `set-cookie` 헤더와 실행기가 보관 중인 쿠키를 함께 출력한다.
+로그인 요청을 보낸 뒤 브라우저가 보관 중인 쿠키를 출력한다.
 
 ```js
 const r = await fetch('/api/login', {
@@ -112,12 +112,13 @@ const r = await fetch('/api/login', {
   body: JSON.stringify({ username: 'alice', password: 'alice-pass' })
 });
 console.log(r.status, await r.json());
-console.log('set-cookie:', r.headers.get('set-cookie'));
 console.log(lab.cookies());
 ```
 {: .run}
 
-`set-cookie` 줄에는 `sid=...; Path=/`만 있다. `HttpOnly`도 `SameSite`도 없다. `lab.cookies()`의 `httpOnly`는 `false`이고 `sameSite`는 빈 문자열이다. 서버가 속성을 하나도 붙이지 않았다는 뜻이다.
+`200 { ok: true }`와 함께 `[ { name: 'sid', value: '...' } ]`가 나온다. 이 쿠키가 콘솔에서 읽힌다는 것 자체가 `HttpOnly`가 없다는 뜻이다.
+
+이제 속성을 눈으로 확인한다. 개발자 도구의 **Application(애플리케이션)** 탭을 열고 왼쪽의 Storage > Cookies > `http://localhost:3000`을 누른다. `sid` 줄의 `HttpOnly` 칸은 비어 있고 `SameSite` 칸도 비어 있다. 서버가 속성을 하나도 붙이지 않았다는 뜻이다. (진짜 브라우저는 JavaScript가 `set-cookie` 헤더를 읽지 못하게 하므로 코드로는 속성을 볼 수 없다. Network 탭의 `login` 요청 응답 헤더에서도 `set-cookie: sid=...; Path=/`를 볼 수 있다. 탭 여는 법은 [0주차](w00-setup.html)에 있다.)
 
 `sid` 값은 실행할 때마다 달라진다. 이 값이 번호표다.
 
@@ -130,11 +131,11 @@ console.log(lab.cookies());
 ```
 {: .run}
 
-`200 { "ok": true }`가 나오고 쿠키 목록은 빈 배열이다. 브라우저의 쿠키는 지워졌다. 로그아웃된 것처럼 보인다.
+`200 { ok: true }`가 나오고 쿠키 목록은 빈 배열이다. 브라우저의 쿠키는 지워졌다. 로그아웃된 것처럼 보인다.
 
 ### 2-3. 적어 둔 번호표를 다시 내민다
 
-이번에는 로그아웃 전에 쿠키 값을 따로 적어 둔다. 훔친 사람이 가진 사본과 같다. 로그아웃한 뒤 그 값을 `Cookie` 헤더에 직접 붙여 내 정보를 요청한다. 실행하기 전에 무엇이 나올지 먼저 예상해 본다.
+이번에는 로그아웃 전에 쿠키 값을 따로 적어 둔다. 훔친 사람이 가진 사본과 같다. 로그아웃한 뒤 `lab.setCookie`로 그 값을 브라우저에 다시 넣고 내 정보를 요청한다. (진짜 브라우저의 `fetch`는 `Cookie` 헤더를 직접 쓰지 못해서 이 방법을 쓴다.) 실행하기 전에 무엇이 나올지 먼저 예상해 본다.
 
 ```js
 await fetch('/api/login', {
@@ -148,12 +149,15 @@ console.log('적어 둔 값:', saved);
 await fetch('/api/logout', { method: 'POST' });
 console.log('로그아웃 뒤 내 쿠키:', lab.cookies());
 
-const r = await fetch('/api/me', { headers: { Cookie: 'sid=' + saved } });
+lab.setCookie('sid', saved);   // 적어 둔 번호표를 다시 내민다
+const r = await fetch('/api/me');
 console.log(r.status, await r.json());
 ```
 {: .run}
 
 `200`과 함께 앨리스의 정보가 나온다. 로그아웃은 분명히 했는데 적어 둔 번호표가 여전히 통한다.
+
+이 상자는 고치기 전 서버에서만 쓴다. 3-1을 적용하면 쿠키가 `HttpOnly`가 되어 `lab.cookies()`가 빈 배열을 돌려주므로 `lab.cookies()[0].value`에서 오류가 난다. 고친 뒤의 확인은 4번 판정이 대신한다.
 
 ### 2-4. 판정한다
 
@@ -167,13 +171,15 @@ console.log(r.status, await r.json());
 
 ## 3. 막기
 
-이제 서버 개발자 자리에 앉는다. 아래는 지금 `local/server.js`에 들어 있는 로그인·로그아웃 코드다. 직접 고쳐서 `local/server.js`에 넣고 서버를 껐다 켠 뒤 2번의 요청들을 다시 실행해 본다.
+이제 서버 개발자 자리에 앉는다. 아래는 지금 `local/server.js`에 들어 있는 로그인·로그아웃 코드다. 직접 고쳐서 `local/server.js`에 넣고 서버를 껐다 켠 뒤 2-1과 2-2를 다시 실행해 본다. 2-3은 고치기 전 전용이다.
 
 시작하기 전에 서버를 한 번 껐다 켠다(`Ctrl+C` 뒤 `node server.js`).
 
+3-1과 3-2의 수정은 `server.js`에 계속 남겨 둔다. 이후 주차의 코드는 이 수정을 이어받아 쓴다. 규칙은 [0주차](w00-setup.html#keep-edits)에 있다.
+
 ### 3-1. 로그인에서 쿠키 속성을 붙인다
 
-할 일: 세션 쿠키에 `HttpOnly`와 `SameSite`를 붙인다.
+할 일: 세션 쿠키에 `HttpOnly`와 `SameSite`를 붙인다. 아래 상자는 지금 `server.js`에 있는 코드다. 이 자리를 직접 고친다.
 
 ```js
 app.post('/api/login', async (req, res) => {

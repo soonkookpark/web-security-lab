@@ -35,6 +35,8 @@ ls          # check.py  client.py  config.json  proto.py  server.py
 python3 server.py
 ```
 
+서버는 `127.0.0.1`의 9100번 포트에서 받는다. 이 포트가 이미 쓰이고 있으면 `GAME_PORT=9101 python3 server.py`처럼 다른 번호로 켜고, 클라이언트와 판정에도 같은 `GAME_PORT=9101`을 붙인다.
+
 4. 다른 쪽에서 클라이언트를 켜고 한 판 한다.
 
 ```bash
@@ -69,6 +71,8 @@ sudo tcpdump -i lo -A -n port 9100
 python3 check.py          # 판정 목록
 python3 check.py all      # 전부 돌리기
 ```
+
+판정은 시작할 때와 끝날 때 서버를 처음 상태(골드 100, 점수 0)로 되돌린다. 그래서 판정을 돌린 뒤에도 서버는 깨끗하다. 단, 로그인 상태와 토큰도 함께 지워진다.
 
 ## 해 볼 것
 

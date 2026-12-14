@@ -37,12 +37,12 @@ python3 client.py
 3. 끝의 `[F.]`를 찾는다. 연결을 닫는 인사다.
 4. 줄마다 `127.0.0.1.어떤숫자 > 127.0.0.1.9000`이 있다. 앞의 숫자는 클라이언트가 임시로 받은 포트다.
 
-Windows에서 그림으로 보고 싶으면 [Wireshark](https://www.wireshark.org/)를 설치하고 "Adapter for loopback traffic capture"를 골라 `tcp.port == 9000`으로 걸러 본다.
+Windows에서 그림으로 보고 싶으면 [Wireshark](https://www.wireshark.org/)를 설치하고 "Adapter for loopback traffic capture"를 골라 `tcp.port == 9000`으로 걸러 본다. 단, 이것은 **Windows에서** 돌린 `server.py`와 `client.py`(PowerShell의 `python`)만 잡는다. WSL 안의 통신은 위의 `tcpdump`로 본다.
 
 ## 해 볼 것
 
 - `client.py`가 보내는 글자를 바꿔 패킷에서 다시 찾는다.
-- 웹 과정의 `local` 서버를 켜고 `sudo tcpdump -i lo -A -n port 3000`으로 로그인 요청을 잡는다. 비밀번호가 보이는가? 쿠키는?
+- 13주차에 WSL 안에 받아 둔 `local` 서버를 켠다(`cd ~/lab/web-security-lab/local && node server.js`). 다른 터미널에서 `sudo tcpdump -i lo -A -n port 3000`을 켜고, 또 다른 터미널에서 21주차의 `curl`로 로그인 요청을 보내 잡는다. 비밀번호가 보이는가? 쿠키는?
 
 ## 확인 질문
 

@@ -1,10 +1,22 @@
 # 게임 서버 판정. 사용: python3 check.py (목록) / python3 check.py g28-score / python3 check.py all
 import socket
+import ssl
 import struct
 import sys
 import time
 
-from proto import ask, connect, recv_msg
+import proto
+from proto import connect, recv_msg
+
+
+def ask(sock, obj):
+    """보내고 답을 받는다. 답 없이 연결이 끊기면 예외로 알린다(거짓 "통과"를 막는다)."""
+    proto.send_msg(sock, obj)
+    res = recv_msg(sock)
+    if res is None:
+        raise ConnectionError("서버가 답 없이 연결을 닫았다")
+    return res
+
 
 A = ("alice", "alice-pw")
 
@@ -153,6 +165,14 @@ CHECKS = {
 }
 
 
+def why(e):
+    """예외를 사람이 읽을 이유로 바꾼다."""
+    text = "%s: %s" % (type(e).__name__, e)
+    if isinstance(e, (ssl.SSLError, ConnectionError)):
+        text += " (서버 터미널의 오류를 먼저 본다. TLS 서버라면 GAME_CERT=cert.pem 을 주고, 평문 서버라면 GAME_CERT 를 뺀다)"
+    return text
+
+
 def run(cid):
     title, fn = CHECKS[cid]
     try:
@@ -161,8 +181,9 @@ def run(cid):
         ok = bool(fn())
     except ConnectionRefusedError:
         raise
-    except Exception:
-        ok = False
+    except Exception as e:              # 서버가 죽거나 답이 이상하면 통과로 치지 않는다
+        print("오류       %-13s %s" % (cid, why(e)))
+        return False
     time.sleep(0.05)
     print("%s  %-13s %s" % ("통과     " if ok else "아직 취약", cid, title))
     return ok
@@ -185,6 +206,11 @@ def main():
     except ConnectionRefusedError:
         print("서버가 응답하지 않습니다. 다른 터미널에서 python3 server.py 로 켜세요.")
         return 2
+    try:                                # 끝나면 서버를 처음 상태로. 다음 주 state 가 글과 같아진다.
+        with connect() as s:
+            ask(s, {"type": "__reset"})
+    except Exception:
+        pass
     print("\n%d개 중 %d개 통과" % (len(results), sum(results)))
     return 0 if all(results) else 1
 

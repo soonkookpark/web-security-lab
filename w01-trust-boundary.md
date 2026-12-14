@@ -172,7 +172,7 @@ console.log(r.status, await r.json());
 ```
 {: .run}
 
-`200`과 함께 상품 두 개가 나온다. 로그인하지 않았는데도 응답이 왔다. 상품 목록은 누구에게나 보여 줘도 되는 공개 자료이기 때문이다. 이 라우트는 일부러 로그인을 요구하지 않게 만들었다.
+`200`과 함께 상품 두 개가 나온다. 콘솔에 `(2) [{…}, {…}]`처럼 접혀 있으면 ▶를 눌러 펼친다. 로그인하지 않았는데도 응답이 왔다. 상품 목록은 누구에게나 보여 줘도 되는 공개 자료이기 때문이다. 이 라우트는 일부러 로그인을 요구하지 않게 만들었다.
 
 ### 2-2. 로그인하고 응답을 읽는다
 
@@ -203,9 +203,9 @@ console.log('본문:', await r.json());
 ```
 {: .run}
 
-상태 `200`, 본문 `{ "ok": true }`가 나온다. `content-type`은 본문이 JSON이라고 알려 주고 `set-cookie`는 `sid=`로 시작한다. 서버가 쿠키를 내려 준 것이다. 브라우저가 이 쿠키를 보관했다가 다음 요청에 붙인다.
+상태 `200`, 본문 `{ ok: true }`가 나온다. `content-type`은 본문이 JSON이라고 알려 준다. 서버는 쿠키도 내려 준다. 브라우저가 이 쿠키를 보관했다가 다음 요청에 붙인다.
 
-내 PC 서버로 하면 `set-cookie 시작:`에 `null`이 찍힌다. 고장이 아니다. 진짜 브라우저는 페이지의 JavaScript가 `set-cookie` 헤더를 읽지 못하게 일부러 숨긴다. 대신 개발자 도구의 Network(네트워크) 탭에서 `login` 요청을 누르면 Response Headers(응답 헤더)에 `set-cookie: sid=...`가 보인다.
+내 PC 서버로 하면 `set-cookie 시작:`에 `null`이 찍힌다. 고장이 아니다. 진짜 브라우저는 페이지의 JavaScript가 `set-cookie` 헤더를 읽지 못하게 일부러 숨긴다(이 페이지 안의 가짜 서버에서는 `sid=`가 찍힌다). 대신 개발자 도구의 Network(네트워크) 탭에서 `login` 요청을 누르면 Response Headers(응답 헤더)에 `set-cookie: sid=...`가 보인다. Network 탭은 열어 둔 뒤에 보낸 요청만 기록하므로, 탭을 먼저 열고 이 상자를 다시 실행한다. 탭 여는 법은 [0주차](w00-setup.html)에 있다.
 
 ### 2-3. 화면 없이 요청을 만든다
 
@@ -245,11 +245,11 @@ console.log(r.status, await r.json());
 ```js
 await fetch('/api/products');
 await fetch('/api/orders/1001', { credentials: 'omit' });
-await fetch('/api/hello');
+await fetch('/api/nothing');
 ```
 {: .run}
 
-로그에는 요청마다 `메서드 경로 → 상태 코드` 한 줄이 남는다. `GET /api/products → 200`, `GET /api/orders/1001 → 401`, `GET /api/hello → 404`다. 서버 입장에서는 이 세 줄이 일어난 일의 전부다. 요청을 보낸 사람이 화면을 봤는지, 어떤 도구를 썼는지는 서버가 알 수 없다.
+로그에는 요청마다 `메서드 경로 → 상태 코드` 한 줄이 남는다. `GET /api/products → 200`, `GET /api/orders/1001 → 401`, `GET /api/nothing → 404`다. 서버 입장에서는 이 세 줄이 일어난 일의 전부다. 요청을 보낸 사람이 화면을 봤는지, 어떤 도구를 썼는지는 서버가 알 수 없다.
 
 ## 3. 막기
 
@@ -271,9 +271,14 @@ app.post('/api/inspect', (req, res) => {
 ```
 {: .server}
 
-상자에 적힌 순서대로 `local/server.js`에 넣고 서버를 껐다 켠다. 그다음 같은 "주장"을 세 곳(쿼리, 헤더, 본문)에 싣고 두 번 보낸다. 첫 번째는 쿠키 없이, 두 번째는 앞에서 로그인한 앨리스의 쿠키와 함께다.
+상자에 적힌 순서대로 `local/server.js`에 넣고 서버를 껐다 켠다. 서버를 켜면 로그인이 사라지므로 아래 상자는 로그인부터 한다. 그다음 같은 "주장"을 세 곳(쿼리, 헤더, 본문)에 싣고 두 번 보낸다. 첫 번째는 쿠키 없이, 두 번째는 방금 로그인한 앨리스의 쿠키와 함께다.
 
 ```js
+await fetch('/api/login', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ username: 'alice', password: 'alice-pass' })
+});
 const send = (opts) => fetch('/api/inspect?role=admin', {
   method: 'POST',
   headers: { 'content-type': 'application/json', 'x-role': 'admin' },

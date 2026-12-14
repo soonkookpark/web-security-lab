@@ -30,10 +30,12 @@ summary: TCP 위에 메시지를 얹는 규칙을 읽고, 클라이언트 없이
 
 ```python
 import json
+import os
 import socket
 import struct
 
-s = socket.create_connection(("127.0.0.1", 9100))
+PORT = int(os.environ.get("GAME_PORT", "9100"))      # 서버를 다른 번호로 켰다면 같은 값을 준다
+s = socket.create_connection(("127.0.0.1", PORT))
 
 
 def send(obj):

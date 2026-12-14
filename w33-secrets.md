@@ -45,10 +45,11 @@ recv()
 파일이 아니라 실행 파일 안에 넣었다면 어떨까. 글자를 뽑는 명령이 있다.
 
 ```bash
-strings /usr/bin/python3 | head -20        # 실행 파일 안의 읽을 수 있는 글자
+sudo apt install -y binutils                # strings 가 없으면 설치한다
+strings /usr/bin/python3 | head -20         # 실행 파일 안의 읽을 수 있는 글자
 ```
 
-내 프로그램을 실행 파일로 만들어도 그 안의 키는 같은 방법으로 나온다.
+`python3`는 키가 든 파일이 아니라서 키는 나오지 않고 읽을 수 있는 글자만 줄줄이 나온다. 내 프로그램을 실행 파일로 만들면 그 안의 키도 같은 방법으로 나온다. 위 명령에서 `head -20`을 `grep ev-2026`으로 바꿔 내 파일에 써 본다.
 
 `server.py`를 고친다. 재화를 만들어 내는 메시지는 사용자가 붙는 서버에서 없앤다. `h_grant` 함수를 지우고 `HANDLERS`에서 뺀다.
 
@@ -60,7 +61,7 @@ HANDLERS = {
 }
 ```
 
-`config.json`에서 `event_key` 줄도 지운다(앞 줄 끝의 쉼표도 함께).
+`config.json`에서 `event_key`를 지운다. 파일에는 `{}`만 남는다. 이제 `client.py`의 `gift`는 `event_key`가 없어 오류가 난다. 서버가 그 메시지를 없앤 것이니 맞는 결과다. 아래 "해 볼 것"에서 다시 만든다.
 
 서버를 껐다 켜고 판정한다.
 

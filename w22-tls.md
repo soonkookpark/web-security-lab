@@ -37,14 +37,40 @@ openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem \
 chmod 600 key.pem          # 개인 키는 주인만 읽는다 (14주차)
 ```
 
-`server_tls.py`를 만든다. `server.py`를 복사하고 `srv.listen()` 아래에 세 줄을 넣는다.
+`server_tls.py`를 만든다. 18주차 `server.py`와 비슷하지만 두 군데가 다르다. 인증서를 읽어 소켓을 TLS로 감싸고(`wrap_socket`), 믿지 못하겠다며 끊는 클라이언트가 와도 서버가 죽지 않게 `accept()`를 `try`로 감쌌다. TLS 악수는 `accept()` 안에서 일어나기 때문에 인증서 오류도 여기서 난다.
 
 ```python
-import ssl
+import socket, ssl
+
 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 ctx.load_cert_chain("cert.pem", "key.pem")
-srv = ctx.wrap_socket(srv, server_side=True)
+
+srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+srv.bind(("127.0.0.1", 9000))      # 내 PC 안에서만 받는다
+srv.listen()
+srv = ctx.wrap_socket(srv, server_side=True)   # accept()할 때 TLS 악수를 한다
+print("기다리는 중(TLS): 127.0.0.1:9000")
+
+while True:
+    try:
+        conn, addr = srv.accept()
+    except OSError as e:               # 악수 실패(예: 클라이언트가 인증서를 거부)
+        print("TLS 연결 실패:", e)
+        continue
+    print("연결됨:", addr)
+    with conn:
+        while True:
+            data = conn.recv(1024)
+            if not data:
+                break
+            text = data.decode("utf-8", errors="replace")
+            print("받음:", repr(text))
+            conn.sendall(("서버가 받음: " + text).encode("utf-8"))
+    print("끊김:", addr)
 ```
+
+18주차 서버를 켜 둔 채라면 `Ctrl+C`로 끈다(같은 9000번 포트).
 
 `client_tls.py`를 만든다. `client.py`의 연결 부분을 이렇게 바꾼다.
 
@@ -58,13 +84,13 @@ with socket.create_connection(("127.0.0.1", 9000)) as raw:
         print(s.recv(1024).decode("utf-8"))
 ```
 
-19주차처럼 `sudo tcpdump -i lo -A -n port 9000`을 켜고 실행한다. `score=100`을 찾아본다. 없다.
+터미널 세 개를 19주차처럼 쓴다. 첫째에서 `sudo tcpdump -i lo -A -n port 9000`, 둘째에서 `python3 server_tls.py`, 셋째에서 `python3 client_tls.py`를 실행한다. `score=100`이 화면에 찍히는 것은 셋째 창의 `서버가 받음: score=100`뿐이다. 첫째 창(패킷)에서 `score=100`을 찾아본다. 없다.
 
 ## 해 볼 것
 
 - 패킷에서 여전히 보이는 것을 적는다. 주소, 포트, 주고받은 양, 시각.
-- `client_tls.py`에서 `cafile="cert.pem"`을 지우고 실행한다. 오류가 난다. 무엇을 확인하다가 실패했다고 하는가?
-- `server_hostname="localhost"`를 다른 이름으로 바꾼다. 무엇이 실패하는가?
+- `client_tls.py`에서 `cafile="cert.pem"`을 지우고 실행한다(`ssl.create_default_context()`만 남긴다). 클라이언트에 `CERTIFICATE_VERIFY_FAILED ... self-signed certificate`가 나온다. 무엇을 확인하다가 실패했다고 하는가? 서버 창에는 `TLS 연결 실패: ... unknown ca` 같은 한 줄이 찍히고 서버는 계속 켜져 있다.
+- `server_hostname="localhost"`를 다른 이름으로 바꾼다. 클라이언트에 `Hostname mismatch`가 나온다. 무엇이 실패하는가? 서버 창의 문구도 본다.
 - 오류를 없애려고 검증을 끄는 코드(`verify=False` 같은 것)를 인터넷에서 흔히 본다. 그렇게 하면 표의 세 가지 중 무엇을 잃는가?
 
 ## 확인 질문

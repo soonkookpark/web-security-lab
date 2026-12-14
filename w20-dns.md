@@ -31,15 +31,24 @@ cat /etc/hosts                 # DNS보다 먼저 보는 이름표
 ```bash
 echo "127.0.0.1 my-practice.test" | sudo tee -a /etc/hosts
 python3 -m http.server 8000 --bind 127.0.0.1 &
+sleep 1
 curl http://my-practice.test:8000/
 kill %1
 ```
 
-`my-practice.test`라는 이름이 내 PC를 가리키게 됐다. 끝나면 `sudo nano /etc/hosts`로 그 줄을 지운다.
+`my-practice.test`라는 이름이 내 PC를 가리키게 됐다. 끝나면 그 줄을 지운다.
+
+```bash
+sudo sed -i '/my-practice.test/d' /etc/hosts
+tail -3 /etc/hosts        # 줄이 없어졌는지 본다
+```
+
+> WSL은 `/etc/hosts`를 Windows 설정에 따라 다시 만들 수 있다. 줄이 없어졌다면 이미 지워진 것이니 넘어간다.
+{: .note}
 
 ## 확인 질문
 
 - `dig +trace`의 출력에서 질문이 몇 단계를 거쳤는가? 단계마다 누가 답했는가?
 - A, AAAA, MX, NS, CNAME, TXT 레코드는 각각 무엇을 담는가?
 - 누가 `/etc/hosts`를 고칠 수 있다면 무슨 일을 할 수 있는가? 그 파일의 권한을 `ls -l`로 보고 14주차에 배운 것으로 설명한다.
-- DNS 답은 암호화되어 오는가? 19주차의 방법으로 53번 포트를 잡아 확인한다(`sudo tcpdump -i any -n port 53`을 켜고 `dig`를 실행).
+- DNS 답은 암호화되어 오는가? 19주차의 방법으로 53번 포트를 잡아 확인한다. 터미널 하나에서 `sudo tcpdump -i any -n port 53`을 켜 두고, 다른 터미널에서 `dig @1.1.1.1 example.com`을 실행한다. WSL은 기본 DNS가 내부 주소라서 `@1.1.1.1`로 서버를 지정해야 밖으로 나가는 패킷이 확실히 보인다.

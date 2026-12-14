@@ -71,16 +71,18 @@
   function setMode(m) { document.documentElement.setAttribute('data-lab-mode', m); try { localStorage.setItem(MODE_KEY, m); } catch (e) {} }
   function only(node, where) { node.classList.add('lab-only-' + where); return node; }
   // 복사: 결과는 버튼 글자로 알린다(1.5초). 실패도 숨기지 않는다.
-  function copyButton(getText, label) {
+  function copyButton(getText, label, onFail) {
     var timer = null;
     label = label || '복사';
     var b = button(label, false, function (btn) {
       var t = btn.querySelector('.lab-btntext');
-      function flash(msg) { t.textContent = msg; clearTimeout(timer); timer = setTimeout(function () { t.textContent = label; }, 1500); }
-      if (!navigator.clipboard || !navigator.clipboard.writeText) { flash('복사 실패'); return; }
-      navigator.clipboard.writeText(getText()).then(function () { flash('복사됨'); }, function () { flash('복사 실패'); });
+      function flash(msg, ms) { t.textContent = msg; clearTimeout(timer); timer = setTimeout(function () { t.textContent = label; }, ms || 1500); }
+      function fail() { flash('직접 복사해 주세요', 3000); if (onFail) onFail(); }
+      if (!navigator.clipboard || !navigator.clipboard.writeText) { fail(); return; }
+      navigator.clipboard.writeText(getText()).then(function () { flash('복사됨'); }, fail);
     }, 'copy');
     b.classList.add('lab-copy');
+    b.querySelector('.lab-btntext').setAttribute('aria-live', 'polite');
     return b;
   }
   // 글자 사이에 `코드`를 섞어 쓴다
@@ -90,6 +92,7 @@
     return e;
   }
   function steps(lines) {
+    if (lines.length === 1) return only(rich('p', 'lab-steps lab-steps-one', lines[0]), 'local');
     var ol = only(el('ol', 'lab-steps'), 'local');
     lines.forEach(function (t) { ol.appendChild(rich('li', '', t)); });
     return ol;
@@ -108,13 +111,17 @@
       seg.appendChild(lab);
     });
     box.appendChild(seg);
-    var local = only(el('div', 'lab-modehelp'), 'local');
+    var local = only(el('details', 'lab-modehelp lab-modefold'), 'local');
+    var HELP_KEY = 'wsl:modehelp';
+    try { local.open = localStorage.getItem(HELP_KEY) !== 'closed'; } catch (e) { local.open = true; }
+    local.addEventListener('toggle', function () { try { localStorage.setItem(HELP_KEY, local.open ? 'open' : 'closed'); } catch (e) {} });
+    local.appendChild(el('summary', '', '내 PC 서버로 하는 순서'));
     local.appendChild(rich('p', '', '내 컴퓨터에서 서버를 직접 켜고 한다. 처음이면 아래 링크의 준비부터 한다. 코드 상자는 "2. 해 보기"부터 나오고, "1. 배우기"는 읽기만 하면 된다.'));
     var ol = el('ol');
     ['터미널에서 `local` 폴더로 가서 `node server.js`를 실행한다. "서버가 켜졌습니다"가 나오면 그 창은 그대로 둔다.',
       '브라우저에서 `http://localhost:3000`을 열고 `F12`를 누른 뒤 Console(콘솔) 탭을 고른다.',
       '글을 읽다 보면 어두운 코드 상자가 나온다. 왼쪽 위에 파란 "브라우저" 딱지가 붙은 상자는 브라우저가 서버로 보내는 요청이다. [복사]해서 콘솔에 붙여넣고 Enter를 누른다. 결과는 콘솔에 나온다.',
-      '노란 "서버" 딱지가 붙은 상자는 서버 코드다. `local/server.js` 파일에 넣고 서버를 껐다 켠다. 상자마다 어디를 고치는지 적혀 있다.'
+      '노란 "서버" 딱지가 붙은 상자는 서버 코드다. 콘솔에는 붙여넣지 않는다. 편집기로 `local/server.js` 파일을 열어 거기에 넣고 서버를 껐다 켠다. 상자마다 어디를 고치는지 적혀 있다.'
     ].forEach(function (t) { ol.appendChild(rich('li', '', t)); });
     local.appendChild(ol);
     local.appendChild(rich('p', '', 'Chrome이 붙여넣기를 막으면 콘솔에 `allow pasting`이라고 직접 치고 Enter를 누른 뒤 다시 붙여넣는다. 콘솔에 빨간 `favicon.ico 404`가 보여도 실습과 상관없으니 넘어간다.'));
@@ -128,6 +135,24 @@
   // 서버 코드에서 고칠 자리(라우트)를 찾아 낸다: app.get('/api/orders/:id'
   function routesOf(code) {
     return (code.match(/app\.(?:get|post|put|patch|delete)\(\s*['"][^'"]+['"]/g) || []).filter(function (r, i, a) { return a.indexOf(r) === i; });
+  }
+
+  // 이 서버 상자가 "지금 server.js에 처음 들어 있던 코드"인가: 같은 절 안의 정답(details.answer)에 서버 상자가 또 있으면 그렇다
+  function isStarter(div) {
+    if (div.closest('details.answer')) return false;
+    for (var n = div.nextElementSibling; n; n = n.nextElementSibling) {
+      if (/^H[1-4]$/.test(n.tagName)) return false;
+      if (n.tagName === 'DETAILS' && n.classList.contains('answer') && n.querySelector('div.highlighter-rouge.server, section.lab-server')) return true;
+    }
+    return false;
+  }
+  // 바로 위 글이 "읽기만 한다"고 한 상자인가 (붙여넣지 않는다)
+  function isReadOnly(div) {
+    for (var n = div.previousElementSibling; n; n = n.previousElementSibling) {
+      if (/^H[1-4]$/.test(n.tagName)) return false;
+      if (n.tagName === 'P' && n.textContent.indexOf('읽기만 한다') >= 0) return true;
+    }
+    return false;
   }
 
   function allButtons() { return content.querySelectorAll('.lab-btn'); }
@@ -247,19 +272,25 @@
     var actions = el('div', 'lab-actions');
     actions.appendChild(only(main, 'page'));
     actions.appendChild(only(reset, 'page'));
-    actions.appendChild(copyButton(function () { return ta.value; }));
+    actions.appendChild(copyButton(function () { return ta.value; }, '복사', function () { ta.focus(); ta.select(); }));
     var routes = isRun ? [] : routesOf(original);
+    var find = routes.length
+      ? '`Ctrl+F`로 ' + routes.map(function (r) { return '`' + r + '`'; }).join(', ') + ' 를 찾는다.'
+      : '아래 코드의 첫 줄과 같은 줄을 `Ctrl+F`로 찾는다.';
+    var RESTART = '저장한다. 터미널에서 `Ctrl+C`로 서버를 끄고 `node server.js`로 다시 켠다. "서버가 켜졌습니다"가 다시 나오면 반영된 것이다. 다시 켜면 데이터와 로그인은 처음 상태가 된다.';
     sec.appendChild(steps(isRun ? [
-      '[복사]를 누른다.',
-      '`localhost:3000` 탭의 콘솔(`F12` → Console)에 붙여넣고 Enter를 누른다.',
-      '콘솔에 나온 결과를 아래 설명과 비교한다.'
+      '[복사]해서 `localhost:3000` 탭의 콘솔(`F12` → Console)에 붙여넣고 Enter를 누른다. 결과는 콘솔에 나온다.'
+    ] : isReadOnly(div) ? [
+      '이 상자는 읽기만 한다. 같은 코드가 `local/server.js`에 이미 들어 있으니 붙여넣지 않는다. 브라우저 콘솔에도 붙여넣지 않는다.'
+    ] : isStarter(div) ? [
+      '이 상자는 `local/server.js`에 처음 들어 있던 코드다. 브라우저 콘솔에는 붙여넣지 않는다. 편집기(메모장이나 VS Code)로 `local/server.js` 파일을 연다.',
+      find + ' 그 자리에서 글의 "할 일"대로 직접 고친다. 막히면 힌트와 정답을 본다. 앞 주의 수정 때문에 모양이 조금 달라도 괜찮다. 찾아도 없으면 새로 만드는 코드이니 `start();` 줄 바로 위에 넣는다.',
+      RESTART
     ] : [
-      '편집기로 `local/server.js`를 연다.',
-      routes.length
-        ? '`Ctrl+F`로 ' + routes.map(function (r) { return '`' + r + '`'; }).join(', ') + ' 를 찾는다. 그 줄부터 짝이 맞는 `});`까지가 예전 코드다.'
-        : '아래 코드의 첫 줄과 같은 줄을 `Ctrl+F`로 찾는다. 거기서 시작하는 덩어리가 예전 코드다.',
-      '예전 코드를 지우고 [복사]한 코드를 그 자리에 붙여넣는다. 찾아도 없으면 새로 만드는 코드다. 파일 맨 아래 `start();` 줄 위에 붙여넣는다.',
-      '저장한다. 터미널에서 `Ctrl+C`로 서버를 끄고 `node server.js`로 다시 켠다. 다시 켜면 데이터와 로그인은 처음 상태가 된다.'
+      '이 상자는 서버 코드다. 브라우저 콘솔에는 붙여넣지 않는다. 편집기(메모장이나 VS Code)로 `local/server.js` 파일을 연다.',
+      find + ' 그 줄부터 짝이 맞는 `});`까지가 예전 코드다(한 줄짜리면 그 줄 하나다).',
+      '예전 코드를 지우고 [복사]한 코드를 그 자리에 붙여넣는다. 찾아도 없으면 새로 만드는 코드다. 파일 맨 아래에 이미 있는 `start();` 줄 바로 위에 붙여넣는다. `start();`는 새로 쓰지 않는다.',
+      RESTART
     ]));
     sec.appendChild(actions);
     var outwrap = el('div', 'lab-outwrap');

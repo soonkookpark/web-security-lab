@@ -6,6 +6,7 @@ import secrets
 import socketserver
 import ssl
 import struct
+import sys
 import threading
 import time
 
@@ -187,26 +188,52 @@ class Handler(socketserver.BaseRequestHandler):
             send_msg(self.request, handle(c, m))
 
 
+def load_tls():
+    """32주: GAME_CERT 를 주면 TLS 설정을 만든다. 파일이 없거나 틀리면 시작할 때 바로 알린다."""
+    cert = os.environ.get("GAME_CERT")
+    if not cert:
+        return None
+    key = os.environ.get("GAME_KEY")
+    if not key:
+        sys.exit("GAME_CERT 만 있고 GAME_KEY 가 없습니다. 예: GAME_CERT=cert.pem GAME_KEY=key.pem python3 server.py")
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    try:
+        ctx.load_cert_chain(cert, key)
+    except (OSError, ssl.SSLError) as e:
+        sys.exit("인증서를 읽지 못했습니다 (%s, %s): %s\n32주 글의 openssl 명령으로 먼저 만드세요." % (cert, key, e))
+    return ctx
+
+
+TLS = load_tls()
+
+
 class Server(socketserver.ThreadingTCPServer):
-    allow_reuse_address = True
+    allow_reuse_address = os.name != "nt"       # Windows 에서는 켜면 서버 두 개가 같은 포트에 뜬다
     daemon_threads = True
 
-    def get_request(self):
-        sock, addr = super().get_request()
-        if os.environ.get("GAME_CERT"):         # 32주: 인증서를 주면 TLS로 받는다
-            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-            ctx.load_cert_chain(os.environ["GAME_CERT"], os.environ["GAME_KEY"])
-            sock = ctx.wrap_socket(sock, server_side=True)
-        return sock, addr
+    def finish_request(self, request, client_address):
+        # 연결마다 있는 스레드에서 TLS 를 시작한다. 말없는 연결 하나가 서버 전체를 막지 못한다.
+        if TLS:
+            request.settimeout(10)              # 10초 안에 핸들셰이크가 안 끝나면 버린다
+            try:
+                request = TLS.wrap_socket(request, server_side=True)
+            except (OSError, ssl.SSLError) as e:
+                print("TLS 연결 실패:", e)
+                return
+            request.settimeout(None)
+        try:
+            super().finish_request(request, client_address)
+        finally:
+            if TLS:
+                request.close()
 
     def handle_error(self, request, client_address):
-        import sys
         print("연결 처리 중 오류:", sys.exc_info()[1])
 
 
 if __name__ == "__main__":
     with Server((HOST, PORT), Handler) as srv:
-        print("게임 서버가 켜졌습니다: %s:%d (끄려면 Ctrl+C)" % (HOST, PORT))
+        print("게임 서버가 켜졌습니다: %s:%d%s (끄려면 Ctrl+C)" % (HOST, PORT, " (TLS)" if TLS else ""))
         try:
             srv.serve_forever()
         except KeyboardInterrupt:

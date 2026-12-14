@@ -27,12 +27,17 @@ summary: 내 PC에서 열려 있는 포트와 그 주인을 찾는다.
 ip addr                       # 내 주소들. lo가 127.0.0.1
 ss -tlnp                      # 지금 열려 있는 TCP 포트와 주인 프로세스
 python3 -m http.server 8000 --bind 127.0.0.1 &
+sleep 1                       # 서버가 뜰 때까지 잠깐 기다린다
 ss -tlnp | grep 8000          # Local Address 열을 본다
 kill %1
+sleep 1                               # 앞 서버가 완전히 꺼질 때까지
 python3 -m http.server 8000 &         # --bind 없이
+sleep 1
 ss -tlnp | grep 8000                  # 무엇이 달라졌는가
 kill %1
 ```
+
+`--bind` 없이 띄우면 `Local Address`가 `0.0.0.0:8000`, `*:8000`, `[::]:8000`처럼 나온다. 모두 "이 컴퓨터에 닿는 모든 주소에서 받는다"는 같은 뜻이다.
 
 Windows 쪽도 본다. PowerShell에서 실행한다.
 

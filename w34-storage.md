@@ -33,13 +33,13 @@ ls -l session.json
 cat session.json
 ```
 
-토큰이 글자 그대로 있고, 권한은 `-rw-r--r--`다. 이 PC의 다른 계정도 읽을 수 있다. 14주차에 만든 `labuser`로 확인한다.
+토큰이 글자 그대로 있고, 권한은 `-rw-r--r--`다. 이 PC의 다른 계정도 읽을 수 있다. 14주차에 만든 `guest1`로 확인한다.
 
 ```bash
-sudo -u labuser cat ~/lab/game/session.json
+sudo -u guest1 cat ~/lab/game/session.json
 ```
 
-읽힌다면(홈 폴더 권한에 따라 다르다) 그 계정은 이 토큰으로 alice가 될 수 있다. `mini.py`로 직접 해 본다.
+`Permission denied`가 나올 수 있다. 홈 폴더 권한이 750이면 다른 계정은 `~/lab`까지 들어오지 못한다. 그때는 `ls -l`의 `-rw-r--r--`(다른 사용자도 읽기 가능)만 확인하고 넘어간다. 읽힌다면 그 계정은 이 토큰으로 alice가 될 수 있다. `mini.py`로 직접 해 본다.
 
 ```python
 send({"type": "resume", "token": "session.json에서 복사한 값"})

@@ -20,7 +20,8 @@ summary: 돌고 있는 프로그램을 찾고, 명령을 이어 붙여 원하는
 ps aux | head -20          # 돌고 있는 프로세스. 첫 열이 계정
 ps aux | grep python       # python이 들어간 줄만
 python3 -m http.server 8000 &     # 뒤에서 서버 하나 띄우기
-ps aux | grep http.server         # 누구 계정으로 도는가
+sleep 1                           # 서버가 뜰 때까지 잠깐 기다린다
+ps aux | grep http.server         # 누구 계정으로 도는가(grep 자신의 줄도 나온다)
 kill %1                           # 끄기
 ```
 
@@ -29,13 +30,23 @@ kill %1                           # 끄기
 ```bash
 cd ~/lab
 for i in $(seq 1 200); do
-  echo "2026-12-14 10:$((i%60)):00 user=$((i%7)) action=login result=$([ $((i%5)) -eq 0 ] && echo fail || echo ok)"
+  r=ok
+  if [ $((i%7)) -eq 3 ] || [ $((i%20)) -eq 0 ]; then r=fail; fi    # 3번 사용자는 늘 실패, 나머지는 가끔
+  printf '2026-12-14 10:%02d:00 user=%d action=login result=%s\n' $((i%60)) $((i%7)) $r
 done > app.log
 
 wc -l app.log                                   # 몇 줄인가
 grep "result=fail" app.log | head               # 실패한 줄만
 grep -c "result=fail" app.log                   # 실패가 몇 번인가
 grep "result=fail" app.log | awk '{print $3}' | sort | uniq -c | sort -rn
+```
+
+마지막 줄은 이렇게 나온다. 실패는 모두 38번이고 `user=3`이 29번으로 가장 많다. 나머지 사용자는 한두 번뿐이다.
+
+```text
+     29 user=3
+      2 user=6
+      ...
 ```
 
 마지막 줄을 조각내서 이해한다. `|` 하나씩 끊어 실행하고 출력이 어떻게 바뀌는지 본다.

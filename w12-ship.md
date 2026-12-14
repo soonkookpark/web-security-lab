@@ -13,7 +13,7 @@ summary: 응답 헤더, 비밀 값, 의존성, 에러 메시지를 배포 전에
 - 비밀 값이 새어 나갔을 때의 순서를 말한다.
 - 1~11주에 배운 것을 내 프로젝트의 배포 전 점검표로 정리한다.
 
-이번 주도 자동 판정이 없다. 실습 서버는 응답 헤더를 직접 만들 수 없고(아래 2번에서 살펴본다) 배포 설정은 이 페이지 안에서 시험할 수 없기 때문이다. 대신 엔진에서 가능한 범위까지 직접 해 보고 나머지는 읽기 전용 예시 코드로 본다.
+이번 주도 자동 판정이 없다. 보안 헤더와 배포 설정은 이 실습 서버에서 판정할 수 없기 때문이다. 대신 응답 헤더를 직접 읽어 보고, 서버 코드로 고칠 수 있는 것은 직접 고치고, 나머지는 읽기 전용 예시 코드로 본다.
 
 <p class="lab-reset"></p>
 
@@ -141,7 +141,7 @@ npm audit
 
 ## 2. 해 보기
 
-내 PC 서버는 진짜 HTTP 서버라서 개발자 도구의 Network 탭에서 응답 헤더를 전부 볼 수 있다. 아래 설명은 "이 페이지 안"의 가짜 서버를 기준으로 썼다. 그 서버의 응답에서 보안 헤더가 얼마나 빠져 있는지 본다. 이 서버는 실제 HTTP 서버가 아니라서 **볼 수 있는 헤더가 두 개뿐이다.** 응답 헤더로는 JSON 응답의 `content-type`과 `res.cookie()`가 만드는 `set-cookie`만 만들어진다. 서버 코드에서 헤더를 직접 지정하는 방법(`res.set()` 같은 것)도 이 엔진에는 없다. 그래서 이 실습에서는 헤더를 추가하지 못하고 무엇이 빠졌는지 읽기만 한다. 추가하는 코드는 3번에서 읽기 전용 예시로 본다.
+내 PC 서버는 진짜 HTTP 서버라서 응답 헤더를 그대로 볼 수 있다. 이 서버의 응답에 보안 헤더가 얼마나 빠져 있는지 본다. 헤더를 추가하는 코드는 3번에서 읽기 전용 예시로 보고 무엇이 빠졌는지는 읽기만 한다. ("이 페이지 안" 모드의 가짜 서버는 헤더를 `content-type`과 `set-cookie` 두 개만 만들어서 아래 결과가 조금 다르다.)
 
 ### 2-1. 응답 헤더를 읽는다
 
@@ -151,10 +151,7 @@ const login = await fetch('/api/login', {
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ username: 'alice', password: 'alice-pass' })
 });
-const cookie = login.headers.get('set-cookie');
-console.log('HttpOnly:', /HttpOnly/i.test(cookie));
-console.log('Secure:', /Secure/i.test(cookie));
-console.log('SameSite:', /SameSite/i.test(cookie));
+console.log('로그인:', login.status);
 
 const r = await fetch('/api/me');
 const names = [
@@ -173,9 +170,7 @@ for (const n of names) console.log(n.padEnd(26), r.headers.get(n));
 {: .run}
 
 ```text
-HttpOnly: false
-Secure: false
-SameSite: false
+로그인: 200
 content-type               application/json; charset=utf-8
 strict-transport-security  null
 content-security-policy    null
@@ -184,15 +179,15 @@ x-frame-options            null
 referrer-policy            null
 cache-control              null
 server                     null
-x-powered-by               null
+x-powered-by               Express
 ```
 
 `null`은 그 헤더가 응답에 없다는 뜻이다. 읽는 순서는 이렇다.
 
-1. 세션 쿠키에는 `HttpOnly`, `Secure`, `SameSite`가 모두 없다. 2주차에서 배운 속성이 아직 붙지 않았다.
+1. 세션 쿠키의 속성은 코드로 읽을 수 없다(진짜 브라우저는 `set-cookie`를 숨긴다). 개발자 도구의 **Application** 탭 > Cookies > `http://localhost:3000`에서 `sid` 줄의 `HttpOnly`, `Secure`, `SameSite` 칸을 본다. 2주차의 수정을 해 뒀다면 `HttpOnly`에 표시가 있고 `SameSite`는 `Lax`다. `Secure`는 비어 있다. 이 서버는 HTTP라서 붙이지 않았다. 실제 서비스는 HTTPS이므로 셋 다 있어야 한다.
 2. `content-type`은 있다. 이것은 있어야 한다.
 3. HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Cache-Control`은 모두 없다. 실제 서비스라면 위 표의 권장값을 이 자리에 채운다.
-4. `Server`와 `X-Powered-By`는 없다. 이 서버는 정보를 싣지 않으니 이 두 줄은 합격이다. 단 이것은 엔진이 헤더를 만들지 않아서다. 내 서버는 직접 확인해야 한다.
+4. `Server`는 없어서 합격이다. 그런데 `X-Powered-By: Express`가 있다. 서버가 어떤 프레임워크인지 알려 주는 헤더라서 정찰하는 쪽에 도움이 된다. 불합격이고 3-3에서 끈다. ("이 페이지 안" 모드에서는 둘 다 `null`이다.)
 
 ### 2-2. 일부러 새는 라우트를 심는다
 
@@ -220,7 +215,7 @@ console.log(r.status, await r.json());
 
 `500`과 함께 `error` 값에 DB 주소(`10.0.3.12:5432`), 계정 이름(`app_rw`), DB 이름(`shop_prod`)이 그대로 나온다. 서비스 이용자가 알 필요는 없는 정보지만 정찰하는 쪽은 내부 구조를 알려 주는 이런 정보를 가장 좋아한다.
 
-참고로 엔진은 핸들러가 잡지 못하고 던진 오류에는 `{"error":"internal_error"}`만 돌려주고 상세는 서버 로그에 남긴다. 위의 라우트는 `catch`로 잡은 메시지를 직접 응답에 실었기 때문에 샌다. 잡아서 직접 쓰는 코드에서 문제가 생긴다.
+참고로 이 서버는 핸들러가 잡지 못하고 던진 오류에는 `{ error: 'internal_error' }`만 돌려주고 상세는 서버 터미널에 남긴다. 위의 라우트는 `catch`로 잡은 메시지를 직접 응답에 실었기 때문에 샌다. 잡아서 직접 쓰는 코드에서 문제가 생긴다.
 
 ### 2-4. 무엇이 빠졌는지 적는다
 
@@ -228,11 +223,12 @@ console.log(r.status, await r.json());
 
 | 항목 | 지금 | 해야 할 일 |
 |---|---|---|
-| 세션 쿠키 속성 | 모두 없음 | `HttpOnly`, `Secure`, `SameSite` |
+| 세션 쿠키 속성 | Application 탭에서 확인 (실습 서버는 `Secure` 없음) | `HttpOnly`, `Secure`, `SameSite` |
 | HSTS | 없음 | 짧은 `max-age`로 시작 |
 | CSP | 없음 | Report-Only로 먼저 |
 | `X-Content-Type-Options` | 없음 | `nosniff` |
 | 클릭재킹 방어 | 없음 | `frame-ancestors` 또는 `X-Frame-Options` |
+| `X-Powered-By` | `Express` | 끄기 |
 | 에러 응답 | 내부 정보 노출 | 상세는 로그, 응답은 일반 메시지 |
 
 ### 2-5. 1~11주 총점검표
@@ -257,7 +253,7 @@ console.log(r.status, await r.json());
 
 ## 3. 막기
 
-2-3에서 본 새는 에러 응답을 고친다. 엔진에서 되는 일이다. 서버 코드를 고쳐서 `local/server.js`에 넣고 서버를 껐다 켠 뒤 2-3의 요청을 다시 실행한다.
+2-3에서 본 새는 에러 응답을 고친다. 서버 코드를 고쳐서 `local/server.js`에 넣고 서버를 껐다 켠 뒤 2-3의 요청을 다시 실행한다.
 
 ### 3-1. 에러 응답에서 내부 정보를 뺀다
 
@@ -322,12 +318,14 @@ console.log(r.status, await r.json());
 
 `500`과 `{ "error": "internal_error" }`만 나온다. DB 주소, 계정, DB 이름은 응답에 없다.
 
-### 3-3. 엔진으로 안 되는 것은 설정에서 한다
+### 3-3. 헤더는 설정에서 한다
 
-보안 헤더와 쿠키 속성은 이 엔진에서 설정할 수 없다. 실제 서비스에서는 프레임워크 미들웨어나 CDN, 프록시에서 한꺼번에 설정한다. 아래는 Express에서 helmet 미들웨어를 쓰는 **읽기 전용 예시**다. 돌릴 수 없으니 구조만 읽는다.
+보안 헤더는 서버 코드의 라우트마다 넣지 않고 프레임워크 미들웨어나 CDN, 프록시에서 한꺼번에 설정한다. 아래는 Express에서 helmet 미들웨어를 쓰는 **읽기 전용 예시**다. helmet은 이 실습 서버에 설치돼 있지 않으니 구조만 읽는다.
+
+그중 `app.disable('x-powered-by')` 한 줄은 내 PC 서버에서 직접 해 볼 수 있다. `local/server.js`의 `start();` 줄 바로 위에 넣고 저장한 뒤 서버를 껐다 켠다. 2-1의 요청을 다시 실행하면 `x-powered-by`가 `null`이 된다. ("이 페이지 안" 모드에서는 이 줄이 동작하지 않는다.)
 
 ```javascript
-// 읽기 전용 예시: Express + helmet (실행기에서는 돌지 않는다)
+// 읽기 전용 예시: Express + helmet (실습 서버에서는 돌리지 않는다)
 import express from 'express';
 import helmet from 'helmet';
 

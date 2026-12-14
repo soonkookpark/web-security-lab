@@ -156,7 +156,7 @@ console.log('맞는 비밀번호로:', ok.status);
 
 ### 2-3. 서버 로그에 무엇이 남았나
 
-2-2 블록 아래에 있는 [서버 로그]를 연다. 서버가 남긴 기록이다.
+서버를 켠 터미널을 본다. 서버가 남긴 기록이다.
 
 ```text
 POST /api/login → 401
@@ -186,15 +186,16 @@ POST /api/login → 200
 
 ## 3. 막기
 
-서버 개발자 자리에 앉는다. 직접 고쳐서 `local/server.js`에 넣고 서버를 껐다 켠 뒤 2번의 요청들을 다시 실행해 본다. 시작하기 전에 서버를 한 번 껐다 켠다(`Ctrl+C` 뒤 `node server.js`).
+서버 개발자 자리에 앉는다. 직접 고쳐서 `local/server.js`에 넣고 서버를 껐다 켠 뒤 2번의 요청들을 다시 실행해 본다. 서버를 켜면 로그인이 사라지므로 로그인 줄이 있는 상자부터 실행한다. 시작하기 전에 서버를 한 번 껐다 켠다(`Ctrl+C` 뒤 `node server.js`). 앞 주의 수정은 `server.js`에 그대로 둔다.
 
 ### 3-1. 메시지 크기 제한을 둔다
 
 할 일: `wss.maxPayload`에 메시지 한 개가 가질 수 있는 최대 크기(바이트)를 넣는다. 이 값을 넘는 메시지가 오면 서버는 처리하지 않고 연결을 닫는다. 종료 코드는 1009다(Message Too Big).
 
+아래 한 줄은 지금 `server.js`에 없다. 제한이 없다는 뜻으로 적어 본 줄이다. 새로 넣는 코드이므로 `Ctrl+F`로 찾을 필요 없이 `start();` 줄 바로 위에 넣는다.
+
 ```js
-// 아직 제한이 없다
-wss.maxPayload = undefined;
+wss.maxPayload = undefined;   // 아직 제한이 없다
 ```
 {: .server}
 
@@ -216,10 +217,11 @@ wss.maxPayload = undefined;
 <summary>정답 코드와 해설</summary>
 
 ```js
-// 이 크기(바이트)를 넘는 메시지는 처리하지 않고 연결을 닫는다 (close 1009)
-wss.maxPayload = 4096;
+wss.maxPayload = 4096;   // 이 크기(바이트)를 넘는 메시지는 처리하지 않고 연결을 닫는다 (close 1009)
 ```
 {: .server}
+
+`undefined`를 적은 줄을 만들었다면 그 줄은 지우고 이 줄로 바꾼다. 두 줄이 다 있으면 나중 줄이 이긴다.
 
 - 4096바이트는 이 실습의 채팅과 포인트 요청에 충분하다. 값은 서비스가 받는 정상 메시지의 가장 큰 크기를 보고 정한다.
 - 서버가 메시지를 해석하기 전에 크기만 보고 닫는다. 그래서 큰 메시지를 `JSON.parse`로 읽다가 메모리를 쓰는 일이 없다.
@@ -233,7 +235,7 @@ wss.maxPayload = 4096;
 
 할 일: 같은 계정으로 1분 안에 5번 틀리면 6번째부터는 비밀번호를 보지도 않고 429로 답한다. 실패와 제한이 걸린 일은 `log()`로 남긴다. 5번과 1분은 연습용 값이다. OWASP는 수치를 정해 주지 않는다.
 
-서버 코드 블록은 서로 변수를 공유하지 않는다. 그래서 실패 횟수를 세는 표도 로그인 라우트와 같은 블록 안에 둔다. 아래는 지금 돌고 있는 로그인 라우트다.
+실패 횟수를 세는 표는 로그인 라우트 바로 위에 함께 둔다. 아래는 2주차를 마친 `server.js`의 로그인 라우트다.
 
 ```js
 app.post('/api/login', async (req, res) => {
@@ -244,7 +246,7 @@ app.post('/api/login', async (req, res) => {
   }
   if (user.disabled) return res.status(403).json({ error: 'account_disabled' });
   const sid = sessions.create(user.id);
-  res.cookie('sid', sid);
+  res.cookie('sid', sid, { httpOnly: true, sameSite: 'Lax' });
   res.json({ ok: true });
 });
 ```
@@ -303,7 +305,7 @@ app.post('/api/login', async (req, res) => {
   fails.delete(key);
   log('login_ok ' + JSON.stringify({ user: key }));
   const sid = sessions.create(user.id);
-  res.cookie('sid', sid);
+  res.cookie('sid', sid, { httpOnly: true, sameSite: 'Lax' });   // 2주차의 쿠키 속성을 그대로 둔다
   res.json({ ok: true });
 });
 ```
@@ -337,7 +339,7 @@ console.log('맞는 비밀번호로:', ok.status);
 ```
 {: .run}
 
-1~5번째가 401, 6~8번째가 429다. 막힌 동안에는 비밀번호를 보지 않으므로 맞는 비밀번호로도 429가 나온다. 이것이 계정 잠금의 부작용이다. 이번에는 [서버 로그]에 `login_fail`과 `login_blocked` 줄이 사용자 이름과 횟수와 함께 남는다.
+1~5번째가 401, 6~8번째가 429다. 막힌 동안에는 비밀번호를 보지 않으므로 맞는 비밀번호로도 429가 나온다. 이것이 계정 잠금의 부작용이다. 이번에는 서버 터미널에 `login_fail`과 `login_blocked` 줄이 사용자 이름과 횟수와 함께 남는다.
 
 ## 4. 판정
 

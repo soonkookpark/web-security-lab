@@ -21,7 +21,7 @@ TLS가 주는 것은 셋이었다. 남이 읽지 못한다, 남이 바꾸지 못
 
 ## 따라 하기
 
-22주차처럼 연습용 인증서를 만든다.
+22주차처럼 연습용 인증서를 만든다. 이 명령은 WSL(Ubuntu) 터미널에서 친다. Git Bash에서는 `-subj "/CN=localhost"`가 경로로 바뀌어 실패한다(그때는 명령 앞에 `MSYS_NO_PATHCONV=1`을 붙인다).
 
 ```bash
 cd ~/lab/game
@@ -30,11 +30,13 @@ openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem \
 chmod 600 key.pem
 ```
 
-서버와 클라이언트는 환경 변수로 인증서 위치를 받게 돼 있다. `server.py`의 `get_request`와 `proto.py`의 `connect`를 읽어 본다. 22주차의 코드와 같다.
+서버와 클라이언트는 환경 변수로 인증서 위치를 받게 돼 있다. `server.py`의 `load_tls`·`finish_request`와 `proto.py`의 `connect`를 읽어 본다. 22주차의 코드와 같다.
 
 ```bash
 GAME_CERT=cert.pem GAME_KEY=key.pem python3 server.py
 ```
+
+인증서 파일이 없거나 틀리면 서버가 켜질 때 바로 이유를 알려 주고 멈춘다. 켜지면 `(TLS)`라고 찍힌다.
 
 ```bash
 GAME_CERT=cert.pem python3 client.py
@@ -47,6 +49,8 @@ GAME_CERT=cert.pem python3 client.py
 ```bash
 GAME_CERT=cert.pem python3 check.py all
 ```
+
+`GAME_CERT` 없이 돌리면 평문으로 말을 걸어서 서버가 끊고, 판정은 "오류"와 이유를 찍는다. 반대로 평문 서버에 `GAME_CERT`를 주고 돌려도 같다.
 
 이제 가짜 서버를 세워 본다. 서버를 끄고, 다른 인증서를 만들어 그것으로 켠다.
 

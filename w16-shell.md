@@ -19,13 +19,14 @@ cat > check-perm.sh <<'EOF'
 #!/bin/bash
 # 쓰는 법: ./check-perm.sh 폴더
 # 누구나 쓸 수 있는 파일과, 이름에 secret·key·env가 들어가는데 남이 읽을 수 있는 파일을 찾는다
+# 13주차에 받은 실습 서버 폴더(web-security-lab)는 건너뛴다
 dir="${1:-.}"
 
 echo "== 누구나 쓸 수 있는 파일 =="
-find "$dir" -type f -perm -o+w 2>/dev/null
+find "$dir" -type f -not -path '*/web-security-lab/*' -perm -o+w 2>/dev/null
 
 echo "== 남이 읽을 수 있는 비밀 파일 =="
-find "$dir" -type f \( -name '*secret*' -o -name '*key*' -o -name '*.env' \) -perm -o+r 2>/dev/null
+find "$dir" -type f -not -path '*/web-security-lab/*' \( -name '*secret*' -o -name '*key*' -o -name '*.env' \) -perm -o+r 2>/dev/null
 EOF
 chmod +x check-perm.sh
 
@@ -33,12 +34,23 @@ touch open.txt my.key .env && chmod 666 open.txt && chmod 644 my.key .env
 ./check-perm.sh .
 ```
 
+이렇게 나온다(줄 순서는 다를 수 있다). `secret.txt`는 14주차에 `644`로 둔 것이라 같이 걸린다.
+
+```text
+== 누구나 쓸 수 있는 파일 ==
+./open.txt
+== 남이 읽을 수 있는 비밀 파일 ==
+./secret.txt
+./my.key
+./.env
+```
+
 찾은 파일의 권한을 고치고 다시 돌려 아무것도 안 나오는지 확인한다. 웹 과정의 "막기 → 판정"과 같은 순서다.
 
 ## 해 볼 것
 
 - 15주차의 실패 횟수 세기를 스크립트(`fail-count.sh 파일이름`)로 만든다.
-- 실패가 10번을 넘는 사용자가 있으면 `경고:`를 붙여 출력하게 고친다(`if`를 쓴다).
+- 실패가 10번을 넘는 사용자가 있으면 `경고:`를 붙여 출력하게 고친다(`if`를 쓴다). 15주차의 `app.log`라면 `user=3`에 경고가 붙어야 한다.
 
 ## 확인 질문
 

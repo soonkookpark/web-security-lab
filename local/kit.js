@@ -1,5 +1,6 @@
 // 실습용 부품. server.js가 쓰는 app, db, sessions, wss 등을 만든다. 보통은 고치지 않는다.
 const crypto = require('crypto');
+const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const express = require('express');
@@ -147,7 +148,16 @@ function broadcast(roomId, obj) {
 
 // ---- 서버 켜기 ----
 function start() {
-  app.use((req, res) => res.status(404).json({ error: 'not_found' }));
+  // 서버 코드는 켤 때 한 번만 읽는다. server.js를 고치고 다시 켜지 않은 실수를 터미널과 404 응답에서 알려 준다.
+  const STALE = 'server.js를 고쳤지만 서버를 다시 켜지 않았습니다. 서버 터미널에서 Ctrl+C를 누르고 node server.js 를 다시 실행하세요.';
+  let stale = false;
+  if (require.main) {
+    fs.watchFile(require.main.filename, { interval: 500 }, () => {
+      if (!stale) console.warn('\n[알림] ' + STALE + '\n');
+      stale = true;
+    }).unref();
+  }
+  app.use((req, res) => res.status(404).json(stale ? { error: 'not_found', hint: STALE } : { error: 'not_found' }));
   app.use((err, req, res, next) => {
     if (res.headersSent) return next(err);
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'invalid_json' });

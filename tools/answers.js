@@ -163,9 +163,6 @@ module.exports = {
     '  res.json({ ok: true });',
     '});',
     '',
-    '// 같은 requestId는 DB가 두 번 받지 못하게 한다 (확인 후 삽입은 동시에 오면 뚫린다)',
-    "db.pointGrants.unique('requestId');",
-    '',
     "wss.on('connection', (ws, req) => {",
     "  const fail = (code) => ws.send(JSON.stringify({ type: 'error', code }));",
     '',
@@ -197,13 +194,16 @@ module.exports = {
     "    fail('unknown_type');",
     '  });',
     '});',
+    '',
+    '// 같은 requestId는 DB가 두 번 받지 못하게 한다 (확인 후 삽입은 동시에 오면 뚫린다)',
+    '// 연결이 오기 전에 서버가 켜질 때 한 번 실행되므로 핸들러 뒤에 있어도 된다',
+    "db.pointGrants.unique('requestId');",
     ''
   ].join('\n'),
 
   // 8장: 메시지 크기 제한
   w8: [
-    '// 이 크기(바이트)를 넘는 메시지는 처리하지 않고 연결을 닫는다 (close 1009)',
-    'wss.maxPayload = 4096;',
+    'wss.maxPayload = 4096;   // 이 크기(바이트)를 넘는 메시지는 처리하지 않고 연결을 닫는다 (close 1009)',
     ''
   ].join('\n'),
 
@@ -221,8 +221,7 @@ module.exports = {
     '  res.json({ ok: true, email: u.email });',
     '});',
     '',
-    '// WebSocket은 SameSite 쿠키·CORS가 막아 주지 않으므로 핸드셰이크에서 직접 검사',
-    'wss.verifyOrigin = (origin) => origin === ALLOWED_ORIGIN;',
+    'wss.verifyOrigin = (origin) => origin === ALLOWED_ORIGIN;   // WebSocket은 SameSite 쿠키·CORS가 막아 주지 않으므로 핸드셰이크에서 직접 검사',
     ''
   ].join('\n')
 };

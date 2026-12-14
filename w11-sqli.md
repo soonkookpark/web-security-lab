@@ -100,7 +100,7 @@ OWASP Top 10 최신판은 2025년판이다. SQL 인젝션은 XSS와 함께 **A05
 
 ## 2. 해 보기
 
-아래 블록은 서버를 호출하지 않는다. 순수 자바스크립트로 **쿼리 문자열을 만드는 함수**만 만들고 그 결과를 출력한다. DB도 SQL 실행기도 없으니 만들어진 문자열을 눈으로 본다.
+아래 블록은 서버를 호출하지 않는다. 순수 자바스크립트로 **쿼리 문자열을 만드는 함수**만 만들고 그 결과를 출력한다. 이 실습 서버에는 SQL DB가 없으니 만들어진 문자열을 눈으로 본다. 아래 블록은 `localhost:3000`의 콘솔에 붙여넣는다.
 
 ### 2-1. 이어 붙여서 만든다
 
@@ -151,14 +151,12 @@ for (const name of ['Kim', "O'Brien"]) {
 
 ```text
 SELECT * FROM users WHERE name = ?
-[
-  "Kim"
-]
+['Kim']
 SELECT * FROM users WHERE name = ?
-[
-  "O'Brien"
-]
+["O'Brien"]
 ```
+
+(Chrome 콘솔은 배열을 `['Kim']`처럼 한 줄로 보여 준다. `▶`가 붙어 있으면 눌러서 펼친다.)
 
 두 번 모두 `text`가 똑같다. 입력이 달라도 **쿼리 구조는 그대로**다. `O'Brien`의 따옴표는 `values` 배열 안에 값으로 들어가 있을 뿐 SQL 문장에 섞이지 않는다. 실제 DB 드라이버는 `text`와 `values`를 따로 DB에 보낸다.
 
@@ -172,7 +170,7 @@ SELECT * FROM users WHERE name = ?
 
 ## 3. 막기
 
-취약한 코드 조각을 고쳐 쓴다. 아래 코드는 Node.js의 pg 또는 mysql2 스타일이고 **읽기 전용**이다. 이 블로그의 실행기에는 SQL DB가 없어서 돌릴 수 없다. 종이에 고쳐 쓴 뒤 정답과 비교한다.
+취약한 코드 조각을 고쳐 쓴다. 아래 코드는 Node.js의 pg 또는 mysql2 스타일이고 **읽기 전용**이다. 이 실습 서버에는 SQL DB가 없어서 돌릴 수 없다. 종이에 고쳐 쓴 뒤 정답과 비교한다.
 
 먼저 시도하고 막히면 힌트를 연다. 정답부터 보면 연습이 되지 않는다.
 
@@ -359,7 +357,7 @@ async function listProducts(sort, dir) {
 
 ### 3-5. 허용 목록 함수를 직접 호출해 본다
 
-위 정답의 검사 부분만 따로 떼어 실행기에서 돌린다. SQL은 없다. 낯선 값을 거부하는지만 본다.
+위 정답의 검사 부분만 따로 떼어 콘솔에서 돌린다. SQL은 없다. 낯선 값을 거부하는지만 본다.
 
 ```js
 const SORT_COLUMNS = { price: 'price', name: 'name' };
@@ -411,6 +409,8 @@ null
 
 내 코드에서 문자열로 쿼리를 만드는 곳을 검색한다. 아래는 예시 패턴이니 프로젝트의 쿼리 함수 이름(`query`, `execute`, `raw` 등)에 맞춰 바꾼다. 로컬에 받아 둔 내 저장소에서만 실행한다.
 
+아래는 grep이 있는 터미널(macOS, 리눅스, WSL, Git Bash)용이다. Windows의 PowerShell에는 `grep`이 없으니 바로 아래 PowerShell용 명령을 쓴다.
+
 ```bash
 # 쿼리 함수에 SQL 키워드와 변수가 함께 들어 있는 줄
 grep -rnE "(query|execute|raw)\(.*(SELECT|INSERT|UPDATE|DELETE).*(\+|\\$\{)" src/
@@ -420,6 +420,14 @@ grep -rnE "\`.*(SELECT|INSERT|UPDATE|DELETE).*\\$\{" src/
 
 # ORM의 raw/unsafe API 사용처
 grep -rnE "queryRawUnsafe|\.raw\(|\.extra\(" src/
+```
+
+PowerShell에서는 `Select-String`이 같은 일을 한다. `src`는 내 소스 폴더 이름으로 바꾼다.
+
+```powershell
+Get-ChildItem src -Recurse -File | Select-String -Pattern '(query|execute|raw)\(.*(SELECT|INSERT|UPDATE|DELETE).*(\+|\$\{)'
+Get-ChildItem src -Recurse -File | Select-String -Pattern '`.*(SELECT|INSERT|UPDATE|DELETE).*\$\{'
+Get-ChildItem src -Recurse -File | Select-String -Pattern 'queryRawUnsafe|\.raw\(|\.extra\('
 ```
 
 검색에 걸린 줄이 전부 취약하지는 않다. 값이 상수이거나 허용 목록에서 나온 것이면 괜찮다. 걸린 줄마다 "이 변수는 어디서 왔는가"를 따라 올라가 사용자 입력이 닿는지 본다. 검색에 안 걸렸다고 안전한 것도 아니다. 쿼리를 여러 줄에 나눠 만드는 코드는 한 줄 검색에 걸리지 않는다. 검색은 시작점이다.

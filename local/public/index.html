@@ -16,12 +16,23 @@
   <li><code>F12</code> 를 눌러 개발자 도구를 엽니다.</li>
   <li><b>Console</b> 탭을 엽니다.</li>
   <li>글의 <b>[브라우저]</b> 코드를 붙여넣고 <code>Enter</code> 를 누릅니다.</li>
+  <li>글의 <b>[서버]</b> 코드는 여기에 붙여넣지 않습니다. <code>local/server.js</code> 파일에 넣고 서버를 껐다 켭니다.</li>
 </ol>
 <p>결과가 화면에 그려지는 실습은 아래 칸에 나타납니다.</p>
 <div id="stage"></div>
 <script>
   window.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const stage = document.getElementById('stage');
+  // 서버 코드를 콘솔에 붙여넣는 실수를 알려 준다. 서버 코드는 브라우저에서 돌지 않는다.
+  const say = (what) => console.error(what + ' 는 서버 코드입니다. 콘솔에서는 실행되지 않습니다.\n편집기로 local/server.js 파일을 열어 거기에 넣고, 서버 터미널에서 Ctrl+C → node server.js 로 다시 켜세요.');
+  // app.get(...) 같은 호출, db.users.findOne(...) 같은 연쇄 호출, wss.maxPayload = 4096; 같은 대입을 모두 알려 준다.
+  // await 가 멈추지 않게 then 과 심볼은 비워 둔다.
+  const guard = (name) => new Proxy(() => {}, {
+    get: (_, k) => (typeof k === 'symbol' || k === 'then' ? undefined : guard(name + '.' + String(k))),
+    set: (_, k) => { say(name + '.' + String(k) + ' = ...'); return true; },
+    apply: () => { say(name + '(...)'); return guard(name); }
+  });
+  ['app', 'wss', 'db', 'sessions', 'start', 'broadcast', 'log', 'require'].forEach((n) => { window[n] = guard(n); });
   window.lab = {
     cookies() {
       console.info('HttpOnly 쿠키는 여기서 안 보입니다. 개발자 도구의 Application 탭에서 보세요.');

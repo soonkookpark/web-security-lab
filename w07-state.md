@@ -92,7 +92,7 @@ db.pointGrants.unique('requestId');   // 이 열의 중복을 막는다
 
 ## 2. 해 보기
 
-아래 블록은 내 브라우저 역할을 한다. 요청은 내 PC의 실습 서버로만 간다. 실제 인터넷으로는 아무것도 나가지 않는다. WebSocket 연결은 블록 하나가 끝나면 자동으로 닫히므로, 연결을 연 블록 안에서 모든 일을 끝내야 한다.
+아래 블록은 내 브라우저 역할을 한다. 요청은 내 PC의 실습 서버로만 간다. 실제 인터넷으로는 아무것도 나가지 않는다. WebSocket 연결은 내 PC에서는 상자가 끝나도 열린 채 남는다(이 페이지 안 모드에서는 상자가 끝나면 닫힌다). 앞 상자의 연결이 남아 있으면 같은 줄이 두 번 찍힐 수 있다. 그러면 브라우저 탭을 새로 고치고(`F5`) 그 상자의 로그인부터 다시 실행한다.
 
 ### 2-1. 로그아웃한 뒤에 연결로 메시지를 보낸다
 
@@ -148,6 +148,7 @@ await sleep(150);
 grant();
 await sleep(150);
 console.log('끝');
+ws.close();
 ```
 {: .run}
 
@@ -176,6 +177,7 @@ grant();
 grant();
 await sleep(200);
 console.log('끝');
+ws.close();
 ```
 {: .run}
 
@@ -197,7 +199,7 @@ console.log('끝');
 
 ## 3. 막기
 
-서버 개발자 자리에 앉는다. 아래는 지금 `local/server.js`에 들어 있는 코드다. 직접 고쳐서 `local/server.js`에 넣고 서버를 껐다 켠 뒤 2번의 요청들을 다시 실행해 본다.
+서버 개발자 자리에 앉는다. 아래 첫 상자는 지금 `local/server.js`에 들어 있는 코드다. 직접 고쳐서 `local/server.js`에 넣고 서버를 껐다 켠 뒤 2번의 요청들을 다시 실행해 본다. 앞 주의 수정은 `server.js`에 그대로 둔다. 2주차를 이어서 했다면 `server.js`의 로그아웃 라우트에는 `sessions.destroy`가 이미 들어 있다. 그래도 같은 방법으로 라우트 전체를 정답으로 바꾼다.
 
 시작하기 전에 서버를 한 번 껐다 켠다(`Ctrl+C` 뒤 `node server.js`). 앞 실험의 지급 기록과 로그인 세션이 지워진다.
 
@@ -257,7 +259,7 @@ app.post('/api/logout', (req, res) => {
 
 할 일: 포인트 지급 메시지에서 "조회 후 저장"을 없앤다. `requestId` 열에 유일 제약을 걸고 저장을 시도해서 중복 오류가 나면 지급하지 않고 넘어간다.
 
-아래는 지금 돌고 있는 WebSocket 핸들러 전체다.
+아래는 `server.js`에 처음 들어 있던 WebSocket 핸들러 전체다. 6주차를 이어서 했다면 `server.js`의 핸들러는 6주차에 고친 모양이라 이 상자와 다르게 보인다. 어느 쪽이든 `wss.on('connection'` 줄부터 짝이 맞는 `});`까지를 지우고 정답 상자의 코드로 바꾼다.
 
 ```js
 wss.on('connection', (ws, req) => {
@@ -283,7 +285,7 @@ wss.on('connection', (ws, req) => {
 ```
 {: .server}
 
-`wss.on('connection')` 핸들러는 하나만 등록된다. 6주차에 이 핸들러를 고쳐 적용했다면 이 블록이 그것을 덮어쓴다. 그럴 때는 6주차에 고친 코드에서 `point.grant` 부분만 아래 방식으로 바꾼다.
+`wss.on('connection')` 핸들러는 하나만 등록된다. 정답 상자의 코드는 6주차의 검증을 모두 담고 있으므로 예전 핸들러를 지우고 통째로 바꾸면 된다. 핸들러가 두 개 남아 있으면 마지막 것만 쓰인다.
 {: .note}
 
 <details class="hint" markdown="1">
@@ -311,9 +313,6 @@ wss.on('connection', (ws, req) => {
 <summary>정답 코드와 해설</summary>
 
 ```js
-// 같은 requestId는 DB가 두 번 받지 못하게 한다 (확인 후 삽입은 동시에 오면 뚫린다)
-db.pointGrants.unique('requestId');
-
 wss.on('connection', (ws, req) => {
   const fail = (code) => ws.send(JSON.stringify({ type: 'error', code }));
 
@@ -345,6 +344,10 @@ wss.on('connection', (ws, req) => {
     fail('unknown_type');
   });
 });
+
+// 같은 requestId는 DB가 두 번 받지 못하게 한다 (확인 후 삽입은 동시에 오면 뚫린다)
+// 연결이 오기 전에 서버가 켜질 때 한 번 실행되므로 핸들러 뒤에 있어도 된다
+db.pointGrants.unique('requestId');
 ```
 {: .server}
 
