@@ -151,11 +151,11 @@ A01 접근 통제 실패는 2021년판에 이어 1위다. 테스트한 애플리
 
 ## 2. 해 보기
 
-아래 블록은 내 브라우저 역할을 한다. [실행]을 누르면 이 페이지 안의 가짜 서버로 요청이 간다. 실제 인터넷으로는 아무것도 나가지 않는다. 사용법은 [0주차](w00-setup.html)에 있다.
+아래 블록은 내 브라우저 역할을 한다. [복사]해서 `localhost:3000`의 콘솔에 붙여넣으면 내 PC의 실습 서버로 요청이 간다. 실제 인터넷으로는 아무것도 나가지 않는다. 사용법은 [0주차](w00-setup.html)에 있다.
 
 ### 2-1. 상품을 조회한다
 
-가짜 서버에는 상품 표가 있지만 그것을 보여 주는 라우트가 없다. 서버 블록으로 먼저 만든다.
+실습 서버에는 상품 표가 있지만 그것을 보여 주는 라우트가 없다. 서버 블록으로 먼저 만든다.
 
 ```js
 app.get('/api/products', async (req, res) => {
@@ -164,7 +164,7 @@ app.get('/api/products', async (req, res) => {
 ```
 {: .server}
 
-[서버에 적용]을 누른 뒤 요청한다.
+상자에 적힌 순서대로 `local/server.js`에 넣고 서버를 껐다 켠 뒤 요청한다.
 
 ```js
 const r = await fetch('/api/products');
@@ -198,12 +198,14 @@ const r = await fetch('/api/login', {
 });
 console.log('상태:', r.status);
 console.log('content-type:', r.headers.get('content-type'));
-console.log('set-cookie 시작:', r.headers.get('set-cookie').slice(0, 4));
+console.log('set-cookie 시작:', String(r.headers.get('set-cookie')).slice(0, 4));
 console.log('본문:', await r.json());
 ```
 {: .run}
 
-상태 `200`, 본문 `{ "ok": true }`가 나온다. `content-type`은 본문이 JSON이라고 알려 주고 `set-cookie`는 `sid=`로 시작한다. 서버가 쿠키를 내려 준 것이다. 가짜 브라우저가 이 쿠키를 보관했다가 다음 요청에 붙인다.
+상태 `200`, 본문 `{ "ok": true }`가 나온다. `content-type`은 본문이 JSON이라고 알려 주고 `set-cookie`는 `sid=`로 시작한다. 서버가 쿠키를 내려 준 것이다. 브라우저가 이 쿠키를 보관했다가 다음 요청에 붙인다.
+
+내 PC 서버로 하면 `set-cookie 시작:`에 `null`이 찍힌다. 고장이 아니다. 진짜 브라우저는 페이지의 JavaScript가 `set-cookie` 헤더를 읽지 못하게 일부러 숨긴다. 대신 개발자 도구의 Network(네트워크) 탭에서 `login` 요청을 누르면 Response Headers(응답 헤더)에 `set-cookie: sid=...`가 보인다.
 
 ### 2-3. 화면 없이 요청을 만든다
 
@@ -238,7 +240,7 @@ console.log(r.status, await r.json());
 
 ### 2-4. 서버 로그를 본다
 
-[실행] 블록 아래에는 서버 로그 칸이 있다. 서버가 요청을 받을 때마다 한 줄씩 적는다. 이 칸을 열어 지금까지 보낸 요청이 어떻게 기록됐는지 본다. 아래 요청을 실행하면 로그에는 이렇게 남는다.
+서버를 켠 터미널을 본다. 서버가 요청을 받을 때마다 한 줄씩 찍힌다. 지금까지 보낸 요청이 어떻게 기록됐는지 읽어 본다. 아래 요청을 보내면 이렇게 남는다.
 
 ```js
 await fetch('/api/products');
@@ -269,7 +271,7 @@ app.post('/api/inspect', (req, res) => {
 ```
 {: .server}
 
-[서버에 적용]을 누른다. 그다음 같은 "주장"을 세 곳(쿼리, 헤더, 본문)에 싣고 두 번 보낸다. 첫 번째는 쿠키 없이, 두 번째는 앞에서 로그인한 앨리스의 쿠키와 함께다.
+상자에 적힌 순서대로 `local/server.js`에 넣고 서버를 껐다 켠다. 그다음 같은 "주장"을 세 곳(쿼리, 헤더, 본문)에 싣고 두 번 보낸다. 첫 번째는 쿠키 없이, 두 번째는 앞에서 로그인한 앨리스의 쿠키와 함께다.
 
 ```js
 const send = (opts) => fetch('/api/inspect?role=admin', {

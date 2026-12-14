@@ -65,6 +65,71 @@
     svg.appendChild(p);
     return svg;
   }
+  // 실습할 곳. 기본은 내 PC의 진짜 서버다. 고른 값은 이 브라우저에 저장한다.
+  var MODE_KEY = 'wsl:mode';
+  function getMode() { try { return localStorage.getItem(MODE_KEY) === 'page' ? 'page' : 'local'; } catch (e) { return 'local'; } }
+  function setMode(m) { document.documentElement.setAttribute('data-lab-mode', m); try { localStorage.setItem(MODE_KEY, m); } catch (e) {} }
+  function only(node, where) { node.classList.add('lab-only-' + where); return node; }
+  // 복사: 결과는 버튼 글자로 알린다(1.5초). 실패도 숨기지 않는다.
+  function copyButton(getText, label) {
+    var timer = null;
+    label = label || '복사';
+    var b = button(label, false, function (btn) {
+      var t = btn.querySelector('.lab-btntext');
+      function flash(msg) { t.textContent = msg; clearTimeout(timer); timer = setTimeout(function () { t.textContent = label; }, 1500); }
+      if (!navigator.clipboard || !navigator.clipboard.writeText) { flash('복사 실패'); return; }
+      navigator.clipboard.writeText(getText()).then(function () { flash('복사됨'); }, function () { flash('복사 실패'); });
+    }, 'copy');
+    b.classList.add('lab-copy');
+    return b;
+  }
+  // 글자 사이에 `코드`를 섞어 쓴다
+  function rich(tag, cls, text) {
+    var e = el(tag, cls);
+    text.split('`').forEach(function (part, i) { e.appendChild(i % 2 ? el('code', '', part) : document.createTextNode(part)); });
+    return e;
+  }
+  function steps(lines) {
+    var ol = only(el('ol', 'lab-steps'), 'local');
+    lines.forEach(function (t) { ol.appendChild(rich('li', '', t)); });
+    return ol;
+  }
+  function makeModeBox() {
+    var box = el('fieldset', 'lab-mode');
+    box.appendChild(el('legend', '', '실습할 곳'));
+    var seg = el('div', 'lab-seg');
+    [['local', '내 PC 서버'], ['page', '이 페이지 안']].forEach(function (o) {
+      var lab = el('label');
+      var r = el('input');
+      r.type = 'radio'; r.name = 'lab-mode'; r.value = o[0]; r.checked = getMode() === o[0];
+      r.addEventListener('change', function () { setMode(o[0]); });
+      lab.appendChild(r);
+      lab.appendChild(el('span', '', o[1]));
+      seg.appendChild(lab);
+    });
+    box.appendChild(seg);
+    var local = only(el('div', 'lab-modehelp'), 'local');
+    local.appendChild(rich('p', '', '내 컴퓨터에서 서버를 직접 켜고 한다. 처음이면 아래 링크의 준비부터 한다.'));
+    var ol = el('ol');
+    ['터미널에서 `local` 폴더로 가서 `node server.js`를 실행한다. "서버가 켜졌습니다"가 나오면 그 창은 그대로 둔다.',
+      '브라우저에서 `http://localhost:3000`을 열고 `F12`를 누른 뒤 Console(콘솔) 탭을 고른다.',
+      '글의 [브라우저] 코드는 [복사]해서 콘솔에 붙여넣고 Enter를 누른다. 결과는 콘솔에 나온다.',
+      '글의 [서버] 코드는 `local/server.js` 파일을 고치고 서버를 껐다 켠다. 블록마다 어디를 고치는지 적혀 있다.'
+    ].forEach(function (t) { ol.appendChild(rich('li', '', t)); });
+    local.appendChild(ol);
+    local.appendChild(rich('p', '', 'Chrome이 붙여넣기를 막으면 콘솔에 `allow pasting`이라고 직접 치고 Enter를 누른 뒤 다시 붙여넣는다. 콘솔에 빨간 `favicon.ico 404`가 보여도 실습과 상관없으니 넘어간다.'));
+    var a = el('a', '', '내 PC 서버 준비하기 (처음 한 번)');
+    a.href = new URL('../w00-setup.html#local-server', script.src).href;
+    var pa = el('p'); pa.appendChild(a); local.appendChild(pa);
+    box.appendChild(local);
+    box.appendChild(only(el('p', 'lab-modehelp', '설치 없이 이 페이지 안의 가짜 서버로 한다. 블록의 버튼을 누르면 바로 실행되고 결과가 그 아래에 나온다. 인터넷으로는 아무 요청도 나가지 않는다.'), 'page'));
+    content.insertBefore(box, content.firstChild);
+  }
+  // 서버 코드에서 고칠 자리(라우트)를 찾아 낸다: app.get('/api/orders/:id'
+  function routesOf(code) {
+    return (code.match(/app\.(?:get|post|put|patch|delete)\(\s*['"][^'"]+['"]/g) || []).filter(function (r, i, a) { return a.indexOf(r) === i; });
+  }
+
   function allButtons() { return content.querySelectorAll('.lab-btn'); }
 
   // 작업 하나 실행: 버튼 잠금 -> Worker -> 결과 처리 -> DB 표 갱신
@@ -133,9 +198,10 @@
     var head = el('div', 'lab-head');
     head.appendChild(el('span', 'lab-role', isRun ? '브라우저' : '서버'));
     head.appendChild(el('span', 'lab-title', isRun ? '요청 보내기' : '코드 고치기'));
+    head.appendChild(only(el('span', 'lab-where', isRun ? 'localhost:3000의 콘솔에서' : 'local/server.js에서'), 'local'));
     var kbd = el('span', 'lab-kbd', 'Ctrl + Enter');
     kbd.setAttribute('aria-hidden', 'true');
-    head.appendChild(kbd);
+    head.appendChild(only(kbd, 'page'));
     sec.appendChild(head);
     var ta = el('textarea', 'lab-editor');
     ta.value = original;
@@ -179,28 +245,28 @@
     });
     ta.addEventListener('input', function () { if (saved !== null) { saved = null; reset.querySelector('.lab-btntext').textContent = '처음 코드로'; } });
     var actions = el('div', 'lab-actions');
-    actions.appendChild(main);
-    actions.appendChild(reset);
-    // 복사: 결과는 버튼 글자로 알린다(1.5초). 실패도 숨기지 않는다.
-    var copyT = null;
-    actions.appendChild(button('복사', false, function (b) {
-      var t = b.querySelector('.lab-btntext');
-      function flash(msg) { t.textContent = msg; clearTimeout(copyT); copyT = setTimeout(function () { t.textContent = '복사'; }, 1500); }
-      if (!navigator.clipboard || !navigator.clipboard.writeText) { flash('복사 실패'); return; }
-      navigator.clipboard.writeText(ta.value).then(function () { flash('복사됨'); }, function () { flash('복사 실패'); });
-    }, 'copy'));
+    actions.appendChild(only(main, 'page'));
+    actions.appendChild(only(reset, 'page'));
+    actions.appendChild(copyButton(function () { return ta.value; }));
+    var routes = isRun ? [] : routesOf(original);
+    sec.appendChild(steps(isRun ? [
+      '[복사]를 누른다.',
+      '`localhost:3000` 탭의 콘솔(`F12` → Console)에 붙여넣고 Enter를 누른다.',
+      '콘솔에 나온 결과를 아래 설명과 비교한다.'
+    ] : [
+      '편집기로 `local/server.js`를 연다.',
+      routes.length
+        ? '`Ctrl+F`로 ' + routes.map(function (r) { return '`' + r + '`'; }).join(', ') + ' 를 찾는다. 그 줄부터 짝이 맞는 `});`까지가 예전 코드다.'
+        : '아래 코드의 첫 줄과 같은 줄을 `Ctrl+F`로 찾는다. 거기서 시작하는 덩어리가 예전 코드다.',
+      '예전 코드를 지우고 [복사]한 코드를 그 자리에 붙여넣는다. 찾아도 없으면 새로 만드는 코드다. 파일 맨 아래 `start();` 줄 위에 붙여넣는다.',
+      '저장한다. 터미널에서 `Ctrl+C`로 서버를 끄고 `node server.js`로 다시 켠다. 다시 켜면 데이터와 로그인은 처음 상태가 된다.'
+    ]));
     sec.appendChild(actions);
     var outwrap = el('div', 'lab-outwrap');
     outwrap.appendChild(el('span', 'lab-outlabel', isRun ? '출력' : '적용 결과'));
     outwrap.appendChild(out);
-    sec.appendChild(outwrap);
-    sec.appendChild(logs);
-    var local = el('details', 'lab-local');
-    local.appendChild(el('summary', '', '내 PC 서버에서 하려면'));
-    local.appendChild(el('p', '', isRun
-      ? 'http://localhost:3000 을 연 탭에서 F12 → Console에 붙여넣고 Enter.'
-      : 'local/server.js에서 같은 경로의 예전 코드를 지우고 붙여넣는다. 저장한 뒤 터미널에서 Ctrl+C → node server.js.'));
-    sec.appendChild(local);
+    sec.appendChild(only(outwrap, 'page'));
+    sec.appendChild(only(logs, 'page'));
 
     // Tab은 가로채지 않는다(키보드 사용자가 갇히지 않게). Ctrl+Enter만 실행.
     ta.addEventListener('keydown', function (e) {
@@ -235,11 +301,23 @@
         res.appendChild(msg);
       });
     });
-    p.appendChild(b);
-    p.appendChild(res);
-    var hint = el('p', 'lab-localhint', '내 PC 서버: ');
-    hint.appendChild(el('code', '', 'node check.js ' + id));
-    p.appendChild(hint);
+    p.appendChild(only(b, 'page'));
+    p.appendChild(only(res, 'page'));
+    var cmd = 'node check.js ' + id;
+    var lo = only(el('div', 'lab-checklocal'), 'local');
+    lo.appendChild(rich('p', '', '서버를 켜 둔 채 터미널을 하나 더 열고 `local` 폴더에서 아래 명령을 실행한다. "통과"가 나오면 막은 것이고, "아직 취약"이 나오면 3번 막기로 돌아간다.'));
+    var row = el('div', 'lab-cmdrow');
+    row.appendChild(el('code', 'lab-cmd', cmd));
+    row.appendChild(copyButton(function () { return cmd; }, '명령 복사'));
+    var doneT = el('span', 'lab-result');
+    doneT.setAttribute('role', 'status');
+    row.appendChild(button('통과했다고 표시', false, function () {
+      document.dispatchEvent(new CustomEvent('lab:check', { detail: { id: id, pass: true } }));
+      doneT.textContent = '진행 상황에 기록했습니다.';
+    }));
+    row.appendChild(doneT);
+    lo.appendChild(row);
+    p.appendChild(lo);
   }
 
   // DB 보기
@@ -256,8 +334,16 @@
     wrap.setAttribute('role', 'region');
     wrap.setAttribute('aria-label', table + ' 표');
     wrap.appendChild(el('span', 'lab-muted', '불러오는 중…'));
-    p.appendChild(head);
-    p.appendChild(wrap);
+    p.appendChild(only(head, 'page'));
+    p.appendChild(only(wrap, 'page'));
+    var q = "console.table(await lab.db('" + table + "'));";
+    var dl = only(el('div', 'lab-checklocal'), 'local');
+    dl.appendChild(rich('p', '', '서버 DB의 `' + table + '` 표를 보려면 `localhost:3000` 콘솔에 아래 한 줄을 붙여넣는다.'));
+    var drow = el('div', 'lab-cmdrow');
+    drow.appendChild(el('code', 'lab-cmd', q));
+    drow.appendChild(copyButton(function () { return q; }));
+    dl.appendChild(drow);
+    p.appendChild(dl);
     dbViews.push({ table: table, wrap: wrap, prev: null });
   }
   function cell(v) { return v === undefined ? '' : (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)); }
@@ -299,16 +385,19 @@
     var st = el('span', 'lab-result');
     st.setAttribute('role', 'status');
     st.setAttribute('aria-live', 'polite');
-    p.appendChild(button('실습 서버 초기화', false, function (b) {
+    p.appendChild(only(rich('span', 'lab-resetlocal', '처음 상태로 되돌리려면 서버 터미널에서 `Ctrl+C`를 누르고 `node server.js`를 다시 실행한다.'), 'local'));
+    p.appendChild(only(st, 'page'));
+    p.insertBefore(only(button('실습 서버 초기화', false, function (b) {
       job(b, '초기화 중…', { type: 'reset' }, function (r) {
         st.className = 'lab-result';
         st.textContent = (r.timeout || r.fatal) ? (r.timeout ? TIMEOUT_TEXT : r.fatal) : '처음 상태로 되돌렸습니다. 데이터, 서버 코드, 로그인 쿠키가 모두 처음과 같습니다.';
       });
-    }));
-    p.appendChild(st);
+    }), 'page'), p.firstChild);
   }
 
   // ---- 시작 ----
+  setMode(getMode());
+  makeModeBox();
   startWorker();
   Array.prototype.forEach.call(els, function (e) {
     if (e.tagName === 'DIV') makeBlock(e, e.classList.contains('server') ? 'server' : 'run');
