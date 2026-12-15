@@ -3,8 +3,8 @@ layout: default
 title: 해도 되는지 확인한다 — 인가와 IDOR
 order: 4
 group: course
-summary: 로그인한 사람이 남의 주문을 볼 수 있는지 시험하고, 서버에 소유자 확인을 넣는다.
-checks: [w4-idor, w4-role-claim]
+summary: 로그인한 사람이 남의 주문을 보거나 취소할 수 있는지 시험하고, 서버에 소유자 확인을 넣는다.
+checks: [w4-idor, w4-idor-delete, w4-role-claim]
 ---
 
 이번 주에 할 수 있게 되는 일은 세 가지다.
@@ -149,11 +149,27 @@ console.log(r.status, await r.json());
 
 앨리스는 관리자가 된 적이 없다. "나는 관리자다"라고 적어 보냈을 뿐이고 서버가 그 말을 믿었다.
 
+### 2-6. 남의 주문을 취소해 본다
+
+IDOR은 읽기에서만 생기지 않는다. 앨리스는 아직 로그인된 상태다. 이번에는 밥의 주문 1002를 취소해 본다.
+
+```js
+const r = await fetch('/api/orders/1002', { method: 'DELETE' });
+console.log(r.status, await r.json());
+```
+{: .run}
+
+`200 { ok: true }`가 나온다. DB를 본다. 1002번 주문이 있는지 찾아본다.
+
+<p class="lab-db" data-table="orders"></p>
+
+읽기보다 위험하다. 남의 데이터를 본 것이 아니라 바꿨다. 밥의 주문이 사라졌다.
+
 ## 3. 막기
 
 이제 서버 개발자 자리에 앉는다. 아래 첫 상자는 지금 `local/server.js`에 들어 있는 코드다. 직접 고쳐서 `local/server.js`에 넣고 서버를 껐다 켠 뒤 2번의 요청들을 다시 실행해 본다. 서버를 켜면 로그인이 사라지므로 2-1의 로그인부터 다시 한다.
 
-시작하기 전에 밥의 계정을 되살리기 위해 서버를 껐다 켠다(`Ctrl+C` 뒤 `node server.js`). 앞 주의 수정은 `server.js`에 그대로 둔다.
+시작하기 전에 밥의 계정과 주문을 되살리기 위해 서버를 껐다 켠다(`Ctrl+C` 뒤 `node server.js`). 앞 주의 수정은 `server.js`에 그대로 둔다.
 
 ### 3-1. 주문 조회에 소유자 확인을 넣는다
 
@@ -267,6 +283,57 @@ app.post('/api/admin/users/:id/disable', requireAdmin, async (req, res) => {
 
 </details>
 
+### 3-3. 주문 취소에도 소유자 확인을 넣는다
+
+할 일: 주문의 `userId`가 세션의 `userId`와 다르면 주문을 지우지 않는다.
+
+```js
+app.delete('/api/orders/:id', async (req, res) => {
+  if (!req.session) return res.status(401).json({ error: 'unauthenticated' });
+  const removed = await db.orders.remove(req.params.id);
+  if (!removed) return res.status(404).json({ error: 'not_found' });
+  res.json({ ok: true });
+});
+```
+{: .server}
+
+<details class="hint" markdown="1">
+<summary>힌트 1 — 어디에 넣나</summary>
+
+지금 코드는 바로 `remove`를 부른다. 지우기 전에 `findById`로 주문을 꺼내서 주인을 확인해야 한다.
+
+</details>
+
+<details class="hint" markdown="1">
+<summary>힌트 2 — 무엇과 비교하나</summary>
+
+3-1과 같다. `order.userId`와 `req.session.userId`를 비교한다.
+
+</details>
+
+<details class="answer" markdown="1">
+<summary>정답 코드와 해설</summary>
+
+```js
+app.delete('/api/orders/:id', async (req, res) => {
+  if (!req.session) return res.status(401).json({ error: 'unauthenticated' });
+  const order = await db.orders.findById(req.params.id);
+  // 지우기 전에 주인부터 확인한다
+  if (!order || String(order.userId) !== String(req.session.userId)) {
+    return res.status(404).json({ error: 'not_found' });
+  }
+  await db.orders.remove(order.id);
+  res.json({ ok: true });
+});
+```
+{: .server}
+
+- 검사는 `remove`보다 먼저 한다. 지운 뒤에 검사하면 응답은 막은 것처럼 보여도 데이터는 이미 사라졌다.
+- 조회(3-1)와 같은 비교를 쓴다. 없는 주문과 남의 주문은 같은 404로 답한다.
+- 실제 DB에서는 `DELETE ... WHERE id = ? AND user_id = ?`처럼 조건에 소유자를 넣는다. 지워진 행이 0개면 404로 답하면 된다.
+
+</details>
+
 ## 4. 판정
 
 고친 서버가 실제로 막는지 자동으로 검사한다. 판정은 앨리스·밥·캐럴(관리자) 계정으로 직접 요청을 보내 보고 응답과 DB를 함께 본다.
@@ -275,6 +342,10 @@ app.post('/api/admin/users/:id/disable', requireAdmin, async (req, res) => {
 
 <p class="lab-check" data-check="w4-idor"></p>
 
+**주문 취소 소유자 확인**
+
+<p class="lab-check" data-check="w4-idor-delete"></p>
+
 **역할 주장 거부**
 
 <p class="lab-check" data-check="w4-role-claim"></p>
@@ -282,6 +353,7 @@ app.post('/api/admin/users/:id/disable', requireAdmin, async (req, res) => {
 "아직 취약"이 나오면 이유를 읽고 3번으로 돌아간다. 자주 걸리는 지점은 이렇다.
 
 - 남의 주문은 막았는데 내 주문(1001)까지 막았다. 비교식의 방향을 살핀다.
+- 응답은 404인데 DB에서 주문이 사라졌다. 검사보다 `remove`가 먼저 실행되고 있다.
 - 일반 사용자는 막았는데 진짜 관리자(캐럴)까지 막았다. DB에서 읽은 `role`을 보고 있는지 확인한다.
 - 응답은 403인데 DB에서는 밥이 비활성화됐다. 검사보다 `update`가 먼저 실행되고 있다.
 
@@ -311,13 +383,13 @@ app.post('/api/admin/users/:id/disable', requireAdmin, async (req, res) => {
 
 </details>
 
-오늘 고친 두 API에서 서버가 "믿지 않게 된 값"은 각각 무엇이고 대신 무엇을 근거로 삼았는가.
+오늘 고친 세 API(주문 조회, 주문 취소, 계정 비활성화)에서 서버가 "믿지 않게 된 값"은 각각 무엇이고 대신 무엇을 근거로 삼았는가.
 {: .recall}
 
 <details class="answer" markdown="1">
 <summary>모범 답</summary>
 
-주문 조회에서는 "URL의 주문 번호가 내 것"이라는 암묵적인 주장을 믿지 않게 됐고 DB의 `order.userId`와 세션의 `userId`를 근거로 삼았다. 계정 비활성화에서는 요청 본문의 `role`을 믿지 않게 됐고 세션의 사용자를 DB에서 찾아 읽은 `role`을 근거로 삼았다.
+주문 조회에서는 "URL의 주문 번호가 내 것"이라는 암묵적인 주장을 믿지 않게 됐고 DB의 `order.userId`와 세션의 `userId`를 근거로 삼았다. 주문 취소도 같은 값을 근거로 삼되, 지우기 전에 확인했다. 계정 비활성화에서는 요청 본문의 `role`을 믿지 않게 됐고 세션의 사용자를 DB에서 찾아 읽은 `role`을 근거로 삼았다.
 
 </details>
 

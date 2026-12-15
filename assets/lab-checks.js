@@ -90,6 +90,17 @@
       return mine.status === 200 ? ok('남의 주문은 ' + r.status + ', 내 주문은 200입니다.') : no('내 주문 1001이 ' + mine.status + '입니다 (200이어야 함).');
     } },
 
+    { id: 'w4-idor-delete', title: '남의 주문은 취소할 수 없다', run: async function (ctx) {
+      var a = ctx.client(); await login(a, 'alice');
+      var r = await call(a, 'DELETE', '/api/orders/1002');
+      var still = (await ctx.db('orders')).some(function (o) { return o.id === 1002; });
+      if (!still || (r.status !== 403 && r.status !== 404)) return no('alice가 bob의 주문 1002를 취소하면 ' + r.status + '이고 ' + (still ? '403/404가 아닙니다.' : '주문이 사라졌습니다.'));
+      var mine = await call(a, 'DELETE', '/api/orders/1001');
+      var gone = !(await ctx.db('orders')).some(function (o) { return o.id === 1001; });
+      return mine.status >= 200 && mine.status < 300 && gone ? ok('남의 주문은 ' + r.status + '으로 거부되고 남아 있으며, 내 주문은 취소됩니다.')
+        : no('내 주문 1001 취소가 ' + mine.status + '입니다 (성공하고 주문이 사라져야 함).');
+    } },
+
     { id: 'w4-role-claim', title: '요청 본문의 role 주장을 믿지 않는다', run: async function (ctx) {
       var a = ctx.client(); await login(a, 'alice');
       var r = await call(a, 'POST', '/api/admin/users/2/disable', { role: 'admin' });

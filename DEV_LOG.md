@@ -197,3 +197,11 @@
 - 접근성: `prefers-reduced-motion`, `prefers-reduced-transparency`, `prefers-contrast` 대응. 글자 대비는 4.5:1 이상이 되게 골랐으나 계산기로 재지는 않았다.
 - 확인: 배포본 HTML + 새 CSS로 로컬 미리보기를 띄워 PC·휴대폰 폭, 라이트·다크 캡처. 휴대폰 폭에서 넘치는 요소 없음(측정). `node tools/selftest.js` 통과.
 - 주의: 색은 `style.css` 맨 위 토큰과 `lab.css` 맨 위 `--lab-*`에서 바꾼다. 아래쪽 "4차" 묶음이 앞의 규칙을 덮어쓴다.
+
+## 2026-12-15 — 4주차에 주문 취소(IDOR 쓰기) 실습 추가
+
+- 추가: `DELETE /api/orders/:id`(세션만 확인하고 소유자 확인 없이 삭제). `local/server.js`와 `assets/lab-core.js`의 `DEFAULT_SERVER`에 같은 코드로 넣었다.
+- 판정 `w4-idor-delete`(`assets/lab-checks.js`): alice가 1002를 지우면 403/404이고 주문이 남아야 하며, 1001은 지워져야 한다. 판정마다 DB를 새로 시작하므로 다른 판정에 영향이 없다.
+- 정답: `tools/answers.js`의 `w4`에 소유자 확인을 `remove`보다 먼저 하는 라우트를 넣었다.
+- 글: `w04-authorization.md`에 2-6(취소해 보기), 3-3(고치기), 판정·돌아보기·front-matter를 더했다. 기존 번호는 그대로.
+- 검증: `node tools/selftest.js` 전부 통과(판정 19개; 취약 서버에서 `w4-idor-delete` 실패, 정답 적용 후 통과).
