@@ -80,8 +80,52 @@ python3 check.py all      # 전부 돌리기
 - 표에서 "클라이언트가 계산했다"인 값에 표시한다. `damage`, `value`, `price`, `ready`가 그렇다. 이 값들이 다음 주부터의 주제다.
 - `hit`을 세 번 치면 메시지가 네 번 나간다. 네 번째는 무엇이고 누가 계산한 값을 싣고 있는가?
 
+<details class="answer" markdown="1">
+<summary>해설</summary>
+
+- **메시지 표**: 명령을 치면 `보냄:` 줄이 곧 표의 한 줄이다. 종류별로 정리하면 이렇다.
+  - `login`: `user`, `pw`는 사용자가 쳤다. 답은 `ok`와 `token`(서버가 줬다).
+  - `state`: `player`는 클라이언트가 로그인한 이름을 붙인다. 답은 `gold`, `score`, `items`, `stage`, `monster`.
+  - `hit`: `player`와 `damage`(10으로 박혀 있다)는 클라이언트가 정했다. 답은 `monster`, `stage`, `score`.
+  - `score`: `value`는 클라이언트가 계산했다. 답은 `score`.
+  - `buy`: `item`, `qty`는 사용자가 쳤고 `price`는 클라이언트가 가격표에서 찾아 넣었다. 답은 `gold`, `items`.
+  - `collect`: `ready`는 클라이언트가 5초를 세어 넣었다. 답은 `gold`.
+  - `claim`: `stage`는 사용자가 쳤다. 답은 `gold`.
+  - `grant`(`gift` 명령): `key`는 `config.json`에서 읽었고 `gold`(10)는 클라이언트가 정했다. 답은 `gold`.
+  - `logout`: 보내는 값이 없다. 답은 `ok`뿐이다.
+- **표시**: "클라이언트가 계산했다" 칸에 `damage`, `value`, `price`, `ready`가 들어간다. 28~29주차에 이 값들을 서버로 옮긴다. `grant`의 `key`와 `gold`, 모든 메시지의 `player`도 클라이언트가 정한 값이다. 이것들은 31주차와 33주차에서 다룬다.
+- **네 번째 메시지**: `score` 메시지다. 세 번째 `hit`에서 몬스터가 쓰러지면(`monster`가 30으로 돌아오면) 클라이언트가 자기 `score` 변수에 10을 더하고 그 값을 `value`로 실어 보낸다. 점수를 계산한 쪽은 서버가 아니라 클라이언트다. 서버는 받은 값을 그대로 저장한다.
+
+</details>
+
 ## 확인 질문
 
-- 화면에 찍힌 `보냄:`과 `tcpdump`로 본 것 중 어느 쪽이 "실제로 나간 것"의 증거인가? 왜 그런가?
-- 메시지마다 `"player": "alice"`가 들어 있다. 서버는 이것이 진짜 alice가 보낸 것인지 무엇으로 아는가? `server.py`의 `who` 함수를 읽고 답한다.
-- `server.py`의 `HOST`는 왜 `127.0.0.1`이어야 하는가? 17주차와 24주차로 설명한다.
+화면에 찍힌 `보냄:`과 `tcpdump`로 본 것 중 어느 쪽이 "실제로 나간 것"의 증거인가? 왜 그런가?
+{: .recall}
+
+<details class="answer" markdown="1">
+<summary>모범 답</summary>
+
+`tcpdump`다. `보냄:`은 프로그램이 "나는 이것을 보냈다"고 스스로 찍은 글자일 뿐이다. 고친 클라이언트는 화면에는 다른 내용을 찍고 실제로는 다른 것을 보낼 수 있다. `tcpdump`는 프로그램 밖, 네트워크 인터페이스에서 실제로 지나간 바이트를 본다. 프로그램이 거짓말을 해도 선에 나간 것은 속일 수 없다.
+
+</details>
+
+메시지마다 `"player": "alice"`가 들어 있다. 서버는 이것이 진짜 alice가 보낸 것인지 무엇으로 아는가? `server.py`의 `who` 함수를 읽고 답한다.
+{: .recall}
+
+<details class="answer" markdown="1">
+<summary>모범 답</summary>
+
+아무것도 모른다. `who`는 `m["player"]`, 곧 메시지에 적힌 이름을 그대로 돌려줄 뿐이다. 로그인한 연결(`c.user`)이나 토큰과 맞는지 비교하지 않는다. 그래서 `"player": "bob"`이라고만 적으면 alice의 연결로도 bob으로 행동할 수 있다. 이 구멍은 31주차에서 막는다.
+
+</details>
+
+`server.py`의 `HOST`는 왜 `127.0.0.1`이어야 하는가? 17주차와 24주차로 설명한다.
+{: .recall}
+
+<details class="answer" markdown="1">
+<summary>모범 답</summary>
+
+`127.0.0.1`은 "이 컴퓨터 안의 프로그램만" 접속할 수 있는 주소다(17주차). `0.0.0.0`으로 열면 이 PC에 닿는 모든 곳에서 들어올 수 있다. 이 서버는 일부러 취약하게 만들었으니 같은 망의 다른 사람에게 열어 주면 안 된다. 취약한 실습 프로그램은 밖으로 나가지 않는 곳에서만 돌린다는 것이 24주차의 내용이다.
+
+</details>

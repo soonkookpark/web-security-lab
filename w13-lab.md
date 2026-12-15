@@ -88,8 +88,35 @@ summary: 내 PC에 리눅스를 띄우고 터미널로 들어간다.
 
 ## 확인 질문
 
-- `/`, `~`, `.`, `..`은 각각 무엇을 가리키는가?
-- `/etc`, `/var/log`, `/home`, `/tmp`에는 보통 무엇이 있는가? 직접 `ls`로 보고 적는다.
-- `sudo`를 붙이면 무엇이 달라지는가? 왜 평소에는 붙이지 않는가?
+`/`, `~`, `.`, `..`은 각각 무엇을 가리키는가?
+{: .recall}
+
+<details class="answer" markdown="1">
+<summary>모범 답</summary>
+
+`/`는 파일 시스템의 맨 위 폴더(루트)다. `~`는 내 홈 폴더(보통 `/home/이름`)다. `.`은 지금 있는 폴더, `..`은 한 단계 위 폴더다. 예를 들어 `cd ..`는 위로 한 칸 올라간다.
+
+</details>
+
+`/etc`, `/var/log`, `/home`, `/tmp`에는 보통 무엇이 있는가? 직접 `ls`로 보고 적는다.
+{: .recall}
+
+<details class="answer" markdown="1">
+<summary>모범 답</summary>
+
+보통 `/etc`에는 시스템과 프로그램의 설정 파일, `/var/log`에는 로그(기록) 파일, `/home`에는 사용자별 홈 폴더, `/tmp`에는 잠깐 쓰고 버리는 임시 파일이 있다. 직접 `ls`로 보면 배포판마다 파일이 조금씩 다르다. 보안 점검은 설정(`/etc`)과 로그(`/var/log`)에서 출발하는 일이 많다.
+
+</details>
+
+`sudo`를 붙이면 무엇이 달라지는가? 왜 평소에는 붙이지 않는가?
+{: .recall}
+
+<details class="answer" markdown="1">
+<summary>모범 답</summary>
+
+`sudo`를 붙이면 그 명령 하나를 관리자(`root`) 권한으로 실행한다. 관리자는 거의 모든 파일을 읽고 고치고 지울 수 있다. 그래서 평소에는 붙이지 않는다. 실수 한 번이 시스템 전체를 망가뜨릴 수 있고, 잘못된 명령이나 내려받은 스크립트가 같은 권한으로 돌기 때문이다. 꼭 필요한 순간에만 쓴다.
+
+</details>
+
 
 **연습장**: [OverTheWire Bandit](https://overthewire.org/wargames/bandit/) 0~5단계. 명령줄 연습용으로 공개된 곳이다.

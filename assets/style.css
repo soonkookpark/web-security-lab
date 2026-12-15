@@ -19,7 +19,7 @@
   --tracking-display: -0.022em; --display-weight: 700;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --font-body: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", monospace;
   --header-h: 56px;
   /* 코드 영역: 라이트·다크 모두 어두운 중립 회색 */
   --code-bg: #1D1D1F; --code-ink: #F5F5F7; --code-rule: #3A3A3C;
@@ -465,6 +465,24 @@ tbody tr:hover td { background: none; }
 .to-top { background: var(--material); color: var(--color-heading); border: 1px solid var(--color-hair); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
 .to-top:hover { background: var(--color-paper-2); color: var(--color-heading); }
 .site-footer { border-top-color: var(--color-hair); }
+
+/* ===== 5차: 표 글자 키우기, 코드 상자 위 빈 줄 없애기, 홈 단계는 한 판으로 ===== */
+table { font-size: 0.9375rem; }
+pre { padding: var(--space-md) 92px var(--space-md) var(--space-md); }
+.copy-btn { top: 8px; right: 8px; min-height: 34px; padding: 0 14px; font-size: 0.8125rem; }
+@media (max-width: 600px), (pointer: coarse) {
+  pre { padding: 56px var(--space-md) var(--space-md); }
+  .copy-btn { min-height: 44px; }
+}
+.flow { gap: 0; background: var(--color-paper-2); border-radius: 16px; overflow: hidden; }
+.flow li { gap: 6px; padding: var(--space-lg) var(--space-md) var(--space-lg) var(--space-lg); background: none; border: 0; border-radius: 0; }
+.flow li + li { box-shadow: inset 1px 0 0 var(--color-hair); }
+.flow li::before, .flow li:nth-child(3)::before, .flow li:nth-child(4)::before { margin-bottom: 4px; font-family: inherit; font-size: 1.75rem; font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) {
+  .flow li { flex-direction: row; align-items: baseline; gap: var(--space-xs); padding: var(--space-md) var(--space-lg); border: 0; }
+  .flow li + li { box-shadow: inset 0 1px 0 var(--color-hair); }
+  .flow li::before, .flow li:nth-child(3)::before, .flow li:nth-child(4)::before { min-width: 1.4em; margin: 0; font-size: 1.25rem; }
+}
 
 @media (max-width: 600px) { .lead { font-size: 1.125rem; } .content h2, body[data-group="course"] .content h2 { margin-top: 64px; font-size: 1.5rem; } }
 @media (prefers-reduced-motion: reduce) { .btn:active, .lab-btn:active, .copy-btn:active, .to-top:active { transform: none; } }

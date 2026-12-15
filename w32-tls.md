@@ -74,8 +74,43 @@ GAME_CERT=cert.pem python3 client.py
 - 내가 쓴 코드나 설정에서 `verify=False`, `CERT_NONE`, `rejectUnauthorized: false`, `--insecure`, `-k`를 찾아본다. 있다면 왜 넣었는지, 지금도 필요한지 적는다.
 - 실험이 끝나면 `fake-*.pem`을 지우고 진짜 인증서로 서버를 다시 켠다.
 
+<details class="answer" markdown="1">
+<summary>해설</summary>
+
+- **검증 끄기**: `ctx.check_hostname = False`를 먼저, `ctx.verify_mode = ssl.CERT_NONE`을 그 다음에 넣는다(순서가 바뀌면 오류가 난다). 가짜 서버에 붙으면 `CERTIFICATE_VERIFY_FAILED` 없이 그냥 연결되고 경고도 없다. 로그인하면 가짜 서버 터미널에 `받음:` 줄로 비밀번호가 찍힌다. 암호화는 됐지만 상대가 누군지 확인하지 않아서 생기는 일이다. 확인이 끝나면 두 줄을 지운다.
+- **검증 끄는 설정 찾기**: 내 프로젝트 폴더에서 `grep -rnE "verify=False|CERT_NONE|rejectUnauthorized|--insecure" .` 같은 식으로 찾는다. 나오면 "자체 서명 인증서 오류를 피하려고 넣었다"처럼 이유를 적는다. 대부분 개발 중 임시 해결이었다. 고치는 방법은 끄는 것이 아니라 이번 주처럼 믿을 인증서를 지정하는 것(`cafile`)이다.
+- **정리**: `fake-cert.pem`과 `fake-key.pem`을 지우고 `GAME_CERT=cert.pem GAME_KEY=key.pem python3 server.py`로 다시 켠다. 서버가 `(TLS)`를 찍으면 되고, `GAME_CERT=cert.pem python3 check.py all`로 판정이 도는지 본다.
+
+</details>
+
 ## 확인 질문
 
-- "검증을 꺼도 암호화는 되니 괜찮다"가 틀린 이유를 가짜 서버 실험으로 설명한다.
-- 인증서 고정의 좋은 점과 운영 부담을 하나씩 적는다.
-- TLS를 씌운 뒤에도 28주차의 점수 문제는 그대로 남는가? 왜 그런가?
+"검증을 꺼도 암호화는 되니 괜찮다"가 틀린 이유를 가짜 서버 실험으로 설명한다.
+{: .recall}
+
+<details class="answer" markdown="1">
+<summary>모범 답</summary>
+
+검증을 끄고 가짜 서버에 붙었더니 아무 경고 없이 연결됐고 비밀번호가 가짜 서버로 갔다. 그 통신도 암호화는 되어 있었다. 하지만 암호화된 상대가 내가 말하려던 서버가 아니라 가짜였다. 검증은 "이 인증서가 내가 믿기로 한 서버의 것인가"를 확인하는 일이고, 이것을 끄면 중간에 낀 사람과 안전하게 대화하게 된다.
+
+</details>
+
+인증서 고정의 좋은 점과 운영 부담을 하나씩 적는다.
+{: .recall}
+
+<details class="answer" markdown="1">
+<summary>모범 답</summary>
+
+좋은 점은 보증 기관이 잘못 발급한 인증서나 가짜 인증서를 받아들이지 않는다는 것이다. 믿는 것이 우리 서버의 인증서 하나뿐이다. 운영 부담은 인증서를 갱신하거나 바꿀 때 클라이언트도 같이 갱신해야 한다는 것이다. 이번 실습의 `cert.pem`은 7일짜리라서 만료되면 클라이언트가 붙지 못한다. 업데이트를 못 받은 옛 클라이언트는 접속이 끊긴다.
+
+</details>
+
+TLS를 씌운 뒤에도 28주차의 점수 문제는 그대로 남는가? 왜 그런가?
+{: .recall}
+
+<details class="answer" markdown="1">
+<summary>모범 답</summary>
+
+그대로 남는다. TLS는 길 위에서 남이 읽거나 바꾸지 못하게 하고 서버가 진짜인지 확인해 줄 뿐이다. 점수를 조작하는 쪽은 길 위의 누군가가 아니라 클라이언트를 가진 사용자 자신이다. 고친 클라이언트가 점수를 보내면 그 메시지는 TLS로 안전하게 서버에 도착하고, 서버가 그 값을 믿는 한 저장된다. 그래서 28~31주차의 서버 검증은 TLS를 써도 그대로 필요하다.
+
+</details>

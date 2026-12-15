@@ -185,3 +185,15 @@
 .lab-checkbox.is-fail { background: var(--color-fail-bg); }
 .lab-cmd { border-color: var(--color-hair); background: var(--color-paper-3); border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { .lab-seg span { transition: none; } .lab-seg label:active span { transform: none; } }
+
+/* ---- 5차: 내 PC 모드는 [복사]를 머리줄 오른쪽에, 반복되는 안내는 접어 둔다 ---- */
+[data-lab-mode="local"] .lab-block .lab-actions { display: none; }
+.lab-head { flex-wrap: wrap; row-gap: 4px; min-height: 48px; padding: 6px 8px 6px var(--space-md); }
+[data-lab-mode="local"] .lab-block .lab-head .lab-copy { min-width: 0; min-height: 34px; padding: 0 14px; font-size: 0.8125rem; }
+.content .lab-block .lab-local .lab-steps { border-top: 0; padding-top: 0; }
+.lab-local summary { min-height: 40px; }
+.lab-checkbox .lab-checklocal > .lab-cmdrow:first-child { margin-top: 0; }
+.lab-dbbox .lab-checklocal p { font-size: var(--text-sm); }
+/* 좁은 화면: 위치 글자는 안내(붙여넣는 방법)에 있으니 숨기고 [복사]를 한 줄 오른쪽 끝에 */
+@media (max-width: 600px) { .lab-head .lab-where { display: none; } .lab-head .lab-copy { margin-left: auto; } }
+[data-lab-mode="local"] .lab-dbbox .lab-copy, [data-lab-mode="local"] .lab-dbbox .lab-copy:hover { min-height: 34px; padding: 0 14px; background: var(--lab-run); color: var(--lab-run-ink); font-size: 0.8125rem; font-weight: 700; }

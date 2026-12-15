@@ -91,11 +91,21 @@
     text.split('`').forEach(function (part, i) { e.appendChild(i % 2 ? el('code', '', part) : document.createTextNode(part)); });
     return e;
   }
-  function steps(lines) {
-    if (lines.length === 1) return only(rich('p', 'lab-steps lab-steps-one', lines[0]), 'local');
-    var ol = only(el('ol', 'lab-steps'), 'local');
-    lines.forEach(function (t) { ol.appendChild(rich('li', '', t)); });
-    return ol;
+  // 붙여넣는 방법은 종류마다 페이지에서 처음 한 번만 펼쳐 보이고, 이후에는 접어 둔다
+  var shownSteps = {};
+  var firstCheck = true;
+  function steps(lines, key) {
+    var node;
+    if (lines.length === 1) node = only(rich('p', 'lab-steps lab-steps-one', lines[0]), 'local');
+    else {
+      node = only(el('ol', 'lab-steps'), 'local');
+      lines.forEach(function (t) { node.appendChild(rich('li', '', t)); });
+    }
+    if (!shownSteps[key]) { shownSteps[key] = true; return node; }
+    var d = only(el('details', 'lab-local'), 'local');
+    d.appendChild(el('summary', '', key === 'run' ? '붙여넣는 방법' : '고치는 방법'));
+    d.appendChild(node);
+    return d;
   }
   function makeModeBox() {
     var box = el('fieldset', 'lab-mode');
@@ -272,7 +282,9 @@
     var actions = el('div', 'lab-actions');
     actions.appendChild(only(main, 'page'));
     actions.appendChild(only(reset, 'page'));
-    actions.appendChild(copyButton(function () { return ta.value; }, '복사', function () { ta.focus(); ta.select(); }));
+    var copyFail = function () { ta.focus(); ta.select(); };
+    actions.appendChild(only(copyButton(function () { return ta.value; }, '복사', copyFail), 'page'));
+    head.appendChild(only(copyButton(function () { return ta.value; }, '복사', copyFail), 'local'));
     var routes = isRun ? [] : routesOf(original);
     var find = routes.length
       ? '`Ctrl+F`로 ' + routes.map(function (r) { return '`' + r + '`'; }).join(', ') + ' 를 찾는다.'
@@ -291,7 +303,7 @@
       find + ' 그 줄부터 짝이 맞는 `});`까지가 예전 코드다(한 줄짜리면 그 줄 하나다).',
       '예전 코드를 지우고 [복사]한 코드를 그 자리에 붙여넣는다. 찾아도 없으면 새로 만드는 코드다. 파일 맨 아래에 이미 있는 `start();` 줄 바로 위에 붙여넣는다. `start();`는 새로 쓰지 않는다.',
       RESTART
-    ]));
+    ], isRun ? 'run' : isReadOnly(div) ? 'readonly' : isStarter(div) ? 'starter' : 'replace'));
     sec.appendChild(actions);
     var outwrap = el('div', 'lab-outwrap');
     outwrap.appendChild(el('span', 'lab-outlabel', isRun ? '출력' : '적용 결과'));
@@ -336,7 +348,8 @@
     p.appendChild(only(res, 'page'));
     var cmd = 'node check.js ' + id;
     var lo = only(el('div', 'lab-checklocal'), 'local');
-    lo.appendChild(rich('p', '', '서버를 켜 둔 채 터미널을 하나 더 열고 `local` 폴더에서 아래 명령을 실행한다. "통과"가 나오면 막은 것이고, "아직 취약"이 나오면 3번 막기로 돌아간다.'));
+    if (firstCheck) lo.appendChild(rich('p', '', '서버를 켜 둔 채 터미널을 하나 더 열고 `local` 폴더에서 아래 명령을 실행한다. "통과"가 나오면 막은 것이고, "아직 취약"이 나오면 3번 막기로 돌아간다.'));
+    firstCheck = false;
     var row = el('div', 'lab-cmdrow');
     row.appendChild(el('code', 'lab-cmd', cmd));
     row.appendChild(copyButton(function () { return cmd; }, '명령 복사'));
